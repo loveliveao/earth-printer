@@ -1,6 +1,6 @@
 # 蒲石河黑白灰蓝四色版（核心 AOI）
 
-交付模型：`out/pushihe-terrain-4color-bwgb.3mf`。这是独立新增版本，不覆盖原四色版 `out/pushihe-terrain-4color.3mf`，也不修改原四格式产物。
+交付模型：`out/geo-relief-pushihe-4color-bwgb.3mf`。这是独立新增版本，不覆盖原四色版 `out/geo-relief-pushihe-4color.3mf`，也不修改原四格式产物。
 
 ## 与 v1 四色版的差异
 
@@ -31,12 +31,12 @@ v1 将山体整体作为一个 part（橄榄绿 `#8A9A5B`），水体蓝 `#2F6FB
 
 ## 两个 3MF 的区别
 
-- `out/pushihe-terrain-4color-bwgb.3mf` — 旧无 color group 版，只有 basematerials + 槽位映射，保留作历史与基线；Bambu Studio 直接导入不显示颜色。
-- `out/pushihe-terrain-4color-bwgb-bambu.3mf` — Bambu Studio 导入用修正版，几何与旧版逐字节一致，仅新增 `m:colorgroup` 颜色通道。t10 独立校验 PASS（`print/verify-report-bwgb-bambu-independent.md`）；该验证为**静态结构验证**，本机无 Bambu Studio，未在实机复测导入效果。
+- `out/geo-relief-pushihe-4color-bwgb.3mf` — 旧无 color group 版，只有 basematerials + 槽位映射，保留作历史与基线；Bambu Studio 直接导入不显示颜色。
+- `out/geo-relief-pushihe-4color-bwgb-bambu.3mf` — Bambu Studio 导入用修正版，几何与旧版逐字节一致，仅新增 `m:colorgroup` 颜色通道。t10 独立校验 PASS（`print/verify-report-bwgb-bambu-independent.md`）；该验证为**静态结构验证**，本机无 Bambu Studio，未在实机复测导入效果。
 
 ## Bambu Studio 导入（推荐用 Bambu 版）
 
-Bambu Studio 对第三方 3MF 只读 `m:colorgroup` 颜色通道；直接导入 `out/pushihe-terrain-4color-bwgb.3mf` 会没有颜色。请导入派生版 `out/pushihe-terrain-4color-bwgb-bambu.3mf`（几何与原版逐字节一致，仅增加颜色声明）：
+Bambu Studio 对第三方 3MF 只读 `m:colorgroup` 颜色通道；直接导入 `out/geo-relief-pushihe-4color-bwgb.3mf` 会没有颜色。请导入派生版 `out/geo-relief-pushihe-4color-bwgb-bambu.3mf`（几何与原版逐字节一致，仅增加颜色声明）：
 
 1. 打开时会提示文件 not from Bambu Lab，选择加载 **geometry + color data**。
 2. 出现颜色映射对话框时选择 **Color match**，不要选 Append。
@@ -46,17 +46,17 @@ Bambu Studio 对第三方 3MF 只读 `m:colorgroup` 颜色通道；直接导入 
 
 ## 文件
 
-- `out/pushihe-terrain-4color-bwgb.3mf` — 1,909,306 B；SHA256 `76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb`
-- `out/pushihe-terrain-4color-bwgb-bambu.3mf` — Bambu Studio 可识别版本，1,919,832 B；SHA256 `bda14d7a64935a6cd3e2140aaee007644a527f9e3903967c0dba7d1610e3a17b`
+- `out/geo-relief-pushihe-4color-bwgb.3mf` — 1,909,306 B；SHA256 `76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb`
+- `out/geo-relief-pushihe-4color-bwgb-bambu.3mf` — Bambu Studio 可识别版本，1,919,832 B；SHA256 `bda14d7a64935a6cd3e2140aaee007644a527f9e3903967c0dba7d1610e3a17b`
 - `out/stl-4color-bwgb/01-terrain-low.stl` 至 `06-roads.stl` — 六 part 独立 STL
-- `out/pushihe-terrain-4color-bwgb-preview.png` — 斜视、俯视与槽位预览
+- `out/geo-relief-pushihe-4color-bwgb-preview.png` — 斜视、俯视与槽位预览
 - `print/build-report-bwgb.json` — 数据、尺寸、分档统计、逐 part 三角/体积/STL 哈希
 - `print/verify-report-bwgb.json` — 3MF XML、STL、槽位、拓扑及保护文件检查
 - `print/build-report-bwgb-bambu.json` — Bambu colorgroup 派生记录与几何一致性对比
 
 ## 重新生成与自检
 
-在 `pushihe-terrain/` 下执行：
+在 `geo-relief-pushihe/` 下执行：
 
 ```bash
 PYTHONPATH=print/.deps:print/research/_env/site \
@@ -69,6 +69,6 @@ python3 print/scripts/patch-bambu-colorgroup.py
 python3 print/scripts/package-bwgb-delivery.py
 ```
 
-交付包脚本生成工作区上一级的 `pushihe-terrain-bwgb-delivery.zip` 与 `.zip.sha256`，不覆盖 v1 的 `pushihe-terrain-delivery.zip`。独立复核见 `print/verify-report-bwgb-independent.md`。
+交付包脚本生成工作区上一级的 `geo-relief-pushihe-bwgb-delivery.zip` 与 `.zip.sha256`，不覆盖 v1 的 `geo-relief-pushihe-delivery.zip`。独立复核见 `print/verify-report-bwgb-independent.md`。
 
 实现位于 `print/scripts/terrain_partition_bwgb.py`，satprint 0.5.2 保持未修改。自检共 67 项全部通过：六 part 均 watertight、winding consistent、boundary edges=0、正体积；五建筑实体保留；原四格式和 v1 四色 3MF 哈希未变。v1 SHA256：`620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230`。

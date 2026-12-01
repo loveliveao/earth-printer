@@ -1,11 +1,11 @@
 # Bambu Studio 四色导入修复包（Aira 同款颜色通道）
 
-> **实机结果（2026-12-01）**：用户已在 Bambu Studio 中导入 `out/pushihe-terrain-4color-bambu-aira-single.3mf`，确认黑/灰/白/蓝四色正常显示。  
+> **实机结果（2026-12-01）**：用户已在 Bambu Studio 中导入 `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`，确认黑/灰/白/蓝四色正常显示。  
 > **可复用复盘与规范**：见 [bambu-3mf-color-import.md](bambu-3mf-color-import.md)。
 
 ## 一句话
 
-之前那版 `out/pushihe-terrain-4color-bwgb-bambu.3mf` 导入 Bambu Studio 仍看不到颜色，问题集中在两处：
+之前那版 `out/geo-relief-pushihe-4color-bwgb-bambu.3mf` 导入 Bambu Studio 仍看不到颜色，问题集中在两处：
 
 1. 该文件是“父 assembly（object id=8）+ 6 个组件 + `Metadata/model_settings.config`”结构，和 Aira 能正常显示颜色的样例不一致；
 2. 导入弹窗里如果点 **Color match**，Bambu 会把文件颜色匹配到当前已有耗材；若当前只有一个默认耗材，四种颜色会全部映射成同一种，看起来就是“没有颜色”。
@@ -16,7 +16,7 @@
 
 **优先打开：**
 
-`out/pushihe-terrain-4color-bambu-aira-single.3mf`
+`out/geo-relief-pushihe-4color-bambu-aira-single.3mf`
 
 - 单个顶层 `Terrain` 对象，185,836 个三角形，每个三角形带自己的 `p1/p2/p3`，和 Aira 样例的通道完全一致；
 - 只有 `[Content_Types].xml`、`_rels/.rels`、`3D/3dmodel.model` 三个 ZIP 条目；
@@ -25,7 +25,7 @@
 
 **如果 single 版仍不显示，再试：**
 
-`out/pushihe-terrain-4color-bambu-aira-parts.3mf`
+`out/geo-relief-pushihe-4color-bambu-aira-parts.3mf`
 
 - 4 个顶层对象：`Terrain`（158,916 三角形，低/中/高三色）、`Water`（11,628，蓝）、`Buildings`（88，白）、`Roads`（15,204，黑）；
 - 同样无父 assembly、无 `model_settings.config`。
@@ -54,8 +54,8 @@
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| `out/pushihe-terrain-4color-bambu-aira-single.3mf` | 1,947,879 B | `e01e1f084f5f988730031425b2e8cabda863b64e2ae2ac79118702558c697c89` |
-| `out/pushihe-terrain-4color-bambu-aira-parts.3mf` | 1,954,645 B | `ffc5c5188b1316277f5d9aec35a6ace577bd034125fc8de6fdbf8d064cc38ce3` |
+| `out/geo-relief-pushihe-4color-bambu-aira-single.3mf` | 1,947,879 B | `e01e1f084f5f988730031425b2e8cabda863b64e2ae2ac79118702558c697c89` |
+| `out/geo-relief-pushihe-4color-bambu-aira-parts.3mf` | 1,954,645 B | `ffc5c5188b1316277f5d9aec35a6ace577bd034125fc8de6fdbf8d064cc38ce3` |
 | `out/bambu-four-color-test.3mf` | 1,593 B | `1273f3d3ce0bf52ca350dffbe90e88b71490bb5679e06e73d14032cbb93a8c53` |
 
 离线校验（`print/verify-report-bambu-aira.json`）结果：
@@ -69,7 +69,7 @@
 
 ## 相对旧文件改了什么
 
-| 项 | 旧文件 `pushihe-terrain-4color-bwgb-bambu.3mf` | 本包 single 版 | 本包 parts 版 |
+| 项 | 旧文件 `geo-relief-pushihe-4color-bwgb-bambu.3mf` | 本包 single 版 | 本包 parts 版 |
 |---|---|---|---|
 | 顶层结构 | object id=8 父 assembly + 6 个 component | 1 个顶层 `Terrain` | 4 个顶层对象 |
 | `Metadata/model_settings.config` | 有 | **无** | **无** |

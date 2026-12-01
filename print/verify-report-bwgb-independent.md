@@ -2,7 +2,7 @@
 
 - 任务：t7 独立校验黑白灰蓝四色 3MF 与各分件拓扑（只读，不修改产物）
 - 评审员：qa-reviewer ｜ attempt_id：2bea040a-b864-4934-89f8-5f11b6881042
-- 被检 3MF：pushihe-terrain/out/pushihe-terrain-4color-bwgb.3mf
+- 被检 3MF：geo-relief-pushihe/out/geo-relief-pushihe-4color-bwgb.3mf
   - 大小 1,909,306 B，sha256 = 76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb（与 build-report-bwgb.json / verify-report-bwgb.json 记录一致）
 - 性质：独立复算（自写 numpy 拓扑 + trimesh 5.2.2 交叉 + DEM 重采样复算 + shapely 反投影 + sha256），不采信实现方 67 项自检。
 
@@ -76,13 +76,13 @@ model_settings.config：object id=8 下 **6 个 part 条目**（id2…id7），�
 
 ## 6. 原产物 sha256 未变
 
-- out/pushihe-terrain-4color.3mf（v1）sha256 = 620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230（与 t5 一致，未变）。
-- sha256sum -c print/data/original-out.sha256：out/pushihe-terrain.{3mf,glb,stl,obj} 全部 **OK**。
+- out/geo-relief-pushihe-4color.3mf（v1）sha256 = 620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230（与 t5 一致，未变）。
+- sha256sum -c print/data/original-out.sha256：out/geo-relief-pushihe.{3mf,glb,stl,obj} 全部 **OK**。
 - build-report protected_before == protected_after，protected_unchanged=true。**PASS**
 
 ## 7. 预览与自检合理性
 
-- 预览 PNG：out/pushihe-terrain-4color-bwgb-preview.png 存在，尺寸 2544×1533（正常）。**PASS**
+- 预览 PNG：out/geo-relief-pushihe-4color-bwgb-preview.png 存在，尺寸 2544×1533（正常）。**PASS**
 - verify-report-bwgb.json：passed=true，checks 共 **67 项，67 通过 / 0 失败**；样例项（units=millimeter、six part material entries、palette is black/gray/white/blue）内容合理。**PASS**
 
 ## 观察与非阻断风险（不阻断交付）
@@ -95,7 +95,7 @@ model_settings.config：object id=8 下 **6 个 part 条目**（id2…id7），�
 
 ## 复核命令摘要
 
-- 结构/单位/材质/model_settings：python3 zipfile + xml.etree 解析 out/pushihe-terrain-4color-bwgb.3mf
+- 结构/单位/材质/model_settings：python3 zipfile + xml.etree 解析 out/geo-relief-pushihe-4color-bwgb.3mf
 - 拓扑/体积/分量：自写 numpy 有向边+并查集；trimesh 5.2.2 交叉（PYTHONPATH=print/.deps:print/research/_env/site）
 - 三档占比：numpy 读 data/dem/dem.f32(450×297) 双线性重采样到 200×187 → 199×186 单元，单元四角均值分档计数
 - 水体/buildings 匹配：shapely 质心 + Web Mercator 反投影

@@ -2,7 +2,7 @@
 
 - 任务：t3 [p3] 独立校验四色 3MF 结构与可打印性（只读，不改实现）
 - 评审员：qa-reviewer ｜ attempt_id：476a4c18-6662-462b-9ba7-bf963e6ec5dc
-- 被检产物：pushihe-terrain/out/pushihe-terrain-4color.3mf
+- 被检产物：geo-relief-pushihe/out/geo-relief-pushihe-4color.3mf
 - 文件大小：1,818,095 B ｜ sha256：d9295b26353619aa1b4870b0f0a094ce865f05ded799cbcc40973270ba59c544
 - 性质：本报告为独立复算结果，不采信实现方自检 print/verify-report.json 的结论（其 28 项 PASS 仅作对照）。
 
@@ -26,7 +26,7 @@ VERDICT: **PASS** —— 结构、对象/材质分配、流形与可打印性全
 |---|---|---|
 | 3MF OPC 包完整 | PASS | zip 条目：[Content_Types].xml, _rels/.rels, 3D/3dmodel.model (12,024,551 B), Metadata/model_settings.config (742 B) |
 | 单位 | PASS | model unit=millimeter；几何坐标按 mm 解释 |
-| 元数据/许可归属 | PASS | Title=pushihe-terrain-4color；Application=satprint；Copyright 含 Copernicus GLO-30 / OSM way/956430431 / Sentinel-2 L2A 2024-08-27 NDWI>0.1 归属 |
+| 元数据/许可归属 | PASS | Title=geo-relief-pushihe-4color；Application=satprint；Copyright 含 Copernicus GLO-30 / OSM way/956430431 / Sentinel-2 L2A 2024-08-27 NDWI>0.1 归属 |
 
 ## 2. 对象 / 部件 / 材质结构
 
@@ -51,7 +51,7 @@ VERDICT: **PASS** —— 结构、对象/材质分配、流形与可打印性全
 Metadata/model_settings.config 关键内容：
 
 ```
-<object id="6" name="pushihe-terrain-4color" extruder="1">
+<object id="6" name="geo-relief-pushihe-4color" extruder="1">
   <part id="2" subtype="normal_part"> name=land      extruder=1 </part>
   <part id="3" subtype="normal_part"> name=water     extruder=2 </part>
   <part id="4" subtype="normal_part"> name=buildings extruder=3 </part>
@@ -116,7 +116,7 @@ buildings 共 4 个实体，各质心反投影后与 4 个 OSM 面质心**唯一
 
 ## 11. 原四格式产物未被改动
 
-sha256sum -c print/data/original-out.sha256：out/pushihe-terrain.{3mf,glb,stl,obj} 全部 **OK**。3MF 本体哈希与 build-report/自检报告记录一致。**PASS**
+sha256sum -c print/data/original-out.sha256：out/geo-relief-pushihe.{3mf,glb,stl,obj} 全部 **OK**。3MF 本体哈希与 build-report/自检报告记录一致。**PASS**
 
 ## 观察与残余风险（均非阻断，供队长决策）
 
@@ -128,7 +128,7 @@ sha256sum -c print/data/original-out.sha256：out/pushihe-terrain.{3mf,glb,stl,o
 
 ## 复核命令摘要（供重跑）
 
-- 结构：python3 解析 out/pushihe-terrain-4color.3mf（zip + xml.etree）
+- 结构：python3 解析 out/geo-relief-pushihe-4color.3mf（zip + xml.etree）
 - 拓扑：自写 numpy 有向边算法 + trimesh 5.2.2（PYTHONPATH=print/.deps:print/research/_env/site）
 - 水体覆盖：shapely contains_xy + Web Mercator 反投影
-- 哈希：sha256sum out/pushihe-terrain-4color.3mf；sha256sum -c print/data/original-out.sha256
+- 哈希：sha256sum out/geo-relief-pushihe-4color.3mf；sha256sum -c print/data/original-out.sha256

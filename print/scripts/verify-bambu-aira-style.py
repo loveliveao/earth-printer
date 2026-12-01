@@ -7,13 +7,13 @@ from __future__ import annotations
 import os, zipfile, xml.etree.ElementTree as ET, hashlib, json, math
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
 SUFFIX = os.environ.get('PUSHIHE_SUFFIX', '')
 SRC = Path(os.environ.get('PUSHIHE_AIRA_SRC',
-                          str(ROOT / f'out/pushihe-terrain-4color-bwgb-bambu{SUFFIX}.3mf')))
+                          str(ROOT / f'out/geo-relief-pushihe-4color-bwgb-bambu{SUFFIX}.3mf')))
 FILES = [
-    ROOT / f'out/pushihe-terrain-4color-bambu-aira-parts{SUFFIX}.3mf',
-    ROOT / f'out/pushihe-terrain-4color-bambu-aira-single{SUFFIX}.3mf',
+    ROOT / f'out/geo-relief-pushihe-4color-bambu-aira-parts{SUFFIX}.3mf',
+    ROOT / f'out/geo-relief-pushihe-4color-bambu-aira-single{SUFFIX}.3mf',
 ]
 NS = {
     'c': 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02',

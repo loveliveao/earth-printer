@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T04:46:48.569Z",
+  "generatedAt": "2026-12-01T05:38:41.040Z",
   "status": "passed",
   "failed": 0,
   "results": [
     {
       "name": "out/ 必需产物齐全且非空",
       "status": "passed",
-      "evidence": "pushihe-terrain.glb=15154992, pushihe-terrain-palettes.glb=18056644, pushihe-terrain.stl=26418784, pushihe-terrain.obj=53036222, pushihe-terrain.mtl=200, pushihe-terrain.3mf=6154113, textures/pushihe-terrain-satellite.jpg=293001, terrain-manifest.json=5055"
+      "evidence": "geo-relief-pushihe.glb=15155004, geo-relief-pushihe-palettes.glb=18056656, geo-relief-pushihe.stl=26418784, geo-relief-pushihe.obj=53036231, geo-relief-pushihe.mtl=206, geo-relief-pushihe.3mf=6154116, textures/geo-relief-pushihe-satellite.jpg=293001, terrain-manifest.json=5082"
     },
     {
       "name": "GLB magic/version/chunk 结构",
@@ -36,7 +36,7 @@
     {
       "name": "OBJ 顶点/面数与网格一致，MTL/贴图引用有效",
       "status": "passed",
-      "evidence": "266233 v / 266233 vt / 266233 vn / 528374 f；map_Kd=textures/pushihe-terrain-satellite.jpg (293001 B)"
+      "evidence": "266233 v / 266233 vt / 266233 vn / 528374 f；map_Kd=textures/geo-relief-pushihe-satellite.jpg (293001 B)"
     },
     {
       "name": "3MF 合法 OPC zip：mimetype stored 首项 + 3D/3dmodel.model",
@@ -76,7 +76,7 @@
     {
       "name": "大文件 gitignore 与无密钥",
       "status": "passed",
-      "evidence": ".gitignore:21:pushihe-terrain/\tpushihe-terrain/data/source/Copernicus_DSM_COG_10_N40_00_E124_00_DEM.tif"
+      "evidence": ".gitignore:21:geo-relief/\tgeo-relief/data/source/Copernicus_DSM_COG_10_N40_00_E124_00_DEM.tif"
     },
     {
       "name": "确定性：二次构建所有导出文件 sha256 一致",

@@ -13,7 +13,7 @@
 ## 1. 方法（只读、可复现）
 
 - 目录/文件全量清点；git status 确认仅新增独立目录、未改仓库既有文件。
-- 自建探针 verify/review-probe.mjs：独立解析 out/pushihe-terrain.glb（magic/version/chunk/accessor/bbox/内嵌 JPEG/UV）、解码 satellite.jpg 做像素统计；用 puppeteer-core(headless chromium) 打开 viewer 记录 pageErrors/外部请求/失败请求/本机请求与 drawCalls，并截图。输出 verify/review-probe.json + verify/review-probe.log。
+- 自建探针 verify/review-probe.mjs：独立解析 out/geo-relief-pushihe.glb（magic/version/chunk/accessor/bbox/内嵌 JPEG/UV）、解码 satellite.jpg 做像素统计；用 puppeteer-core(headless chromium) 打开 viewer 记录 pageErrors/外部请求/失败请求/本机请求与 drawCalls，并截图。输出 verify/review-probe.json + verify/review-probe.log。
 - 免 key 公开高程源（OpenTopoData SRTM90m）对同一经纬度独立取值，与 dem/模型高程交叉佐证真实性。
 - 能力边界诚实声明：本会话模型不支持图像输入，read_image 失败，**未做人工目视判读**；视觉结论基于可复现像素统计 + 地理/外部高程佐证（见 §7 残余风险）。
 
@@ -21,7 +21,7 @@
 
 | # | 产物 | 独立检查结果 | 证据文件 |
 |---|---|---|---|
-| 1 | out/pushihe-terrain.glb | glTF v2、1 mesh、POSITION 266,233 顶点 / 528,374 三角形；bbox min[-0.075,-0.007,-0.064575] max[0.075,0.013522,0.064575] m（=150×20.52×129.15mm 量级）；内嵌 JPEG 293,001B、含 UV、材质 1 | verify/review-probe.json |
+| 1 | out/geo-relief-pushihe.glb | glTF v2、1 mesh、POSITION 266,233 顶点 / 528,374 三角形；bbox min[-0.075,-0.007,-0.064575] max[0.075,0.013522,0.064575] m（=150×20.52×129.15mm 量级）；内嵌 JPEG 293,001B、含 UV、材质 1 | verify/review-probe.json |
 | 2 | data 卫星贴图（内嵌/独立 jpg） | 1058×917 JPEG；全局 luma mean 44.19 / std 18.25（非常量→真实影像非占位）；上库水面 rgb[21,35,24] 暗（水体/植被）localStd24.8，下库 rgb[60,69,50]、山地 std1.76、平地 std3.46，空间结构真实 | verify/review-probe.json |
 | 3 | render/hero.png | 1600×1000；luma std 19.27、非背景像素 45.1%（非空白、有起伏） | render/hero.png |
 | 4 | viewer 实际无头打开 | 页面错误 0 / 外部请求 0 / 失败请求 0；drawCalls=1、triangles=528,374、vertices=266,233、style=satellite；本机请求恰 6 个（index.html,bundle.js,dem.json,manifest.json,dem.f32,satellite.jpg） | verify/review-probe.json、verify/render-review-viewer-satellite.png |
@@ -34,7 +34,7 @@
 | 真实覆盖蒲石河上/下水库及周边，非通用山体 | PASS | AOI bounds 与公开蒲石河位置一致；模型最高点 708.2m 位于 AOI 内山体(124.6949,40.4035)非角落；上库水面 382m / 下库坝 59m→水头 323m，与公开 392/66m（差<1%）自洽；OpenTopoData SRTM90 独立取值 Δ13/8/29m（见 §5） |
 | 视觉与交互接近 Aira 核心效果 | PASS | 真实 Sentinel-2 卫星贴图 3D 地形、轨道旋转/缩放、四着色（卫星/自然/海拔分带/单色）、等高线 25/50/100、zScale 0.2–3.6 滑杆；11 项 UI 测试通过、实开 0 错误 |
 | 可导出 | PASS | 四格式齐备：GLB(+内嵌贴图)/GLB-palettes/STL/OBJ+MTL/3MF；t4 已证四格式几何一致、3MF mimetype stored 首项、CRC 全过 |
-| 独立目录交付 | PASS | 全部位于 pushihe-terrain/，git 显示整目录 untracked，未改动仓库既有文件 |
+| 独立目录交付 | PASS | 全部位于 geo-relief-pushihe/，git 显示整目录 untracked，未改动仓库既有文件 |
 | 调研结论（Aira 拆解） | PASS | research/aira-teardown.md 结构完整（§0 结论…§10 证据索引，含 §4 bundle 证据、§7 许可、§9 风险）；references.md 40 条实测链接 |
 
 ## 4. 文档诚实性检查
@@ -60,7 +60,7 @@
 ## 6. 完整性 / 合规检查
 
 - 离线：viewer 实开外部请求 0、pageErrors 0、失败请求 0；本实现 scripts+viewer 无 CDN、无 API key/token；acquire-data 仅用免 key 公开源（Copernicus S3 / earth-search STAC / sentinel-cogs）。PASS
-- 越界改动：git 仅新增 pushihe-terrain/，未改仓库既有文件。PASS
+- 越界改动：git 仅新增 geo-relief-pushihe/，未改仓库既有文件。PASS
 - 低级卫生（low，不阻塞）：research/_raw/（3.2MB）保留第三方调研取证——含 Aira 公共天地图 tk、maptiler 占位 secret、EOX 非商用小样，且未被 .gitignore。data/README 已声明其属“调研取证、不得进入 out/或交付物”。建议交付/提交前将 research/_raw 从用户可见交付物中排除并加 .gitignore、对 Aira 公共 token 做脱敏。见 findings F1。
 
 ## 7. 残余风险 / 非目标
@@ -79,12 +79,12 @@
 
 - verify/review-probe.mjs、verify/review-probe.json、verify/review-probe.log（本评审探针与原始输出）
 - verify/render-review-viewer.png（海拔分带+等高线）、verify/render-review-viewer-satellite.png（卫星 hero）
-- render/hero.png 等 6 张；out/pushihe-terrain.glb 等 7 产物；out/terrain-manifest.json
+- render/hero.png 等 6 张；out/geo-relief-pushihe.glb 等 7 产物；out/terrain-manifest.json
 - README.md、data/README.md、viewer/index.html、research/aira-teardown.md、research/references.md
 - 上游：verify/report.md、verify/independent-report.json（t4 独立验证）
 
 ## 10. findings（仅 1 条 low，不阻塞 pass）
 
-- F1 [low] research/_raw/ 未被 .gitignore 且含第三方 bundle/token/EOX 非商用小样；建议交付前排除并脱敏。requiredFix：向 .gitignore 添加 research/_raw/ 并在交付说明中声明其为内部取证、不随交付物分发。文件：pushihe-terrain/research/_raw/。
+- F1 [low] research/_raw/ 未被 .gitignore 且含第三方 bundle/token/EOX 非商用小样；建议交付前排除并脱敏。requiredFix：向 .gitignore 添加 research/_raw/ 并在交付说明中声明其为内部取证、不随交付物分发。文件：geo-relief-pushihe/research/_raw/。
 
 **最终 verdict：PASS**

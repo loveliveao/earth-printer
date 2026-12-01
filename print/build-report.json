@@ -233,8 +233,8 @@
   ],
   "plate": "256",
   "upstream": "satprint 0.5.2 (BSD-3-Clause), unmodified, driven as a library",
-  "3mf": "out/pushihe-terrain-4color.3mf",
+  "3mf": "out/geo-relief-pushihe-4color.3mf",
   "3mf_bytes": 1818309,
-  "preview": "out/pushihe-terrain-4color-preview.png",
+  "preview": "out/geo-relief-pushihe-4color-preview.png",
   "elapsed_s": 9.2
 }

@@ -2,9 +2,9 @@
 
 - 任务：t10 独立校验 Bambu 颜色组 3MF（颜色通道/索引/几何不变），只读，不修改文件
 - 评审员：qa-reviewer ｜ attempt_id：e023c486-43b1-4eb2-8424-a399fe4a3ca6
-- 被检：pushihe-terrain/out/pushihe-terrain-4color-bwgb-bambu.3mf
+- 被检：geo-relief-pushihe/out/geo-relief-pushihe-4color-bwgb-bambu.3mf
   - 大小 1,919,832 B，sha256 = bda14d7a64935a6cd3e2140aaee007644a527f9e3903967c0dba7d1610e3a17b（与 build-report-bwgb-bambu.json 一致）
-- 对照：out/pushihe-terrain-4color-bwgb.3mf（旧版，sha256 76da11e0…3bafb）
+- 对照：out/geo-relief-pushihe-4color-bwgb.3mf（旧版，sha256 76da11e0…3bafb）
 - 性质：独立解析（zipfile/CRC + xml.etree 命名空间解析 + numpy 逐三角 p1 校验 + Web Bbox 几何比对 + numpy/trimesh 拓扑 + sha256），不采信实现方记录。
 
 ## VERDICT: **PASS**
@@ -71,10 +71,10 @@
 
 ### 8) 相关旧产物与四格式 SHA256 未变
 - 旧 bwgb 3MF：76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb（未变）。
-- 旧 bwgb 交付包：/workspace/VibeCoding/pushihe-terrain-bwgb-delivery.zip = df844827ceb56b4e747756e9179fc6084e91cdfd27039f8e810f356382f79d27（未变，与 t9 记录一致）。
-- v1 3MF：out/pushihe-terrain-4color.3mf = 620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230（未变）。
-- 四格式：sha256sum -c print/data/original-out.sha256 → out/pushihe-terrain.{3mf,glb,stl,obj} 全部 OK。
-- （另：v1 交付包 pushihe-terrain-delivery.zip = 574ed680… 亦未变。）**PASS**
+- 旧 bwgb 交付包：/workspace/VibeCoding/geo-relief-bwgb-delivery.zip = df844827ceb56b4e747756e9179fc6084e91cdfd27039f8e810f356382f79d27（未变，与 t9 记录一致）。
+- v1 3MF：out/geo-relief-pushihe-4color.3mf = 620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230（未变）。
+- 四格式：sha256sum -c print/data/original-out.sha256 → out/geo-relief-pushihe.{3mf,glb,stl,obj} 全部 OK。
+- （另：v1 交付包 geo-relief-pushihe-delivery.zip = 574ed680… 亦未变。）**PASS**
 
 ### 9) README-bwgb.md 导入说明
 - 内容准确：说明本版 6 个可选 part、4 种唯一耗材颜色（黑/灰/白/蓝），无绿色无第五色；配色与 AMS 槽位表（low黑1 / mid灰2 / high白3 / water蓝4 / buildings白3 / roads黑1）；三档阈值 100/430 m 未调、占比 22.786%/62.7627%/14.4513%、checkerboard 修 2 格、水 2568 格；尺寸 150×139.893×31.282、256 板居中、0.6 mm 薄壁提醒、非测绘声明、数据来源。

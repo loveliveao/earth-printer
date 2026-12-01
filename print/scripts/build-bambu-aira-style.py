@@ -7,12 +7,12 @@ from __future__ import annotations
 import zipfile, xml.etree.ElementTree as ET, hashlib, json, os
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
 SUFFIX = os.environ.get('PUSHIHE_SUFFIX', '')
 SRC = Path(os.environ.get('PUSHIHE_AIRA_SRC',
-                          str(ROOT / f'out/pushihe-terrain-4color-bwgb-bambu{SUFFIX}.3mf')))
-OUT_PARTS = ROOT / f'out/pushihe-terrain-4color-bambu-aira-parts{SUFFIX}.3mf'
-OUT_SINGLE = ROOT / f'out/pushihe-terrain-4color-bambu-aira-single{SUFFIX}.3mf'
+                          str(ROOT / f'out/geo-relief-pushihe-4color-bwgb-bambu{SUFFIX}.3mf')))
+OUT_PARTS = ROOT / f'out/geo-relief-pushihe-4color-bambu-aira-parts{SUFFIX}.3mf'
+OUT_SINGLE = ROOT / f'out/geo-relief-pushihe-4color-bambu-aira-single{SUFFIX}.3mf'
 
 NS = {
     'c': 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02',
@@ -141,11 +141,11 @@ def main():
         object_xml(5, 'Buildings', [('buildings', p['buildings'])], object_pindex=2),
         object_xml(6, 'Roads', [('roads', p['roads'])], object_pindex=0),
     ]
-    write_3mf(OUT_PARTS, model_xml(objs, f'pushihe-terrain-4color-aira-parts{SUFFIX}'))
+    write_3mf(OUT_PARTS, model_xml(objs, f'geo-relief-pushihe-4color-aira-parts{SUFFIX}'))
 
     # Variant B: one top-level Terrain object, every triangle carries its own p1 (exact Aira channel)
     objs_single = [object_xml(3, 'Terrain', [(n, p[n]) for n in PART_INDEX])]
-    write_3mf(OUT_SINGLE, model_xml(objs_single, f'pushihe-terrain-4color-aira-single{SUFFIX}'))
+    write_3mf(OUT_SINGLE, model_xml(objs_single, f'geo-relief-pushihe-4color-aira-single{SUFFIX}'))
 
     report = {}
     for path in (OUT_PARTS, OUT_SINGLE):

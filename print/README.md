@@ -4,19 +4,36 @@
 选型与上游实测见 [research.md](research.md)。
 
 > **Bambu Studio 导入四色不显示？** 优先用 Aira 同款结构的
-> `out/pushihe-terrain-4color-bambu-aira-single.3mf`，导入弹窗点 **Append**，不要点 **Color match**；2026-12-01 已实机确认可用。
+> `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`，导入弹窗点 **Append**，不要点 **Color match**；2026-12-01 已实机确认可用。
 > 原始交付说明见 [README-bambu-aira.md](README-bambu-aira.md)，**可复用的根因与检查清单**见 [bambu-3mf-color-import.md](bambu-3mf-color-import.md)。
-> **最新版（平滑四色 v2）见 [README-smooth-v2.md](README-smooth-v2.md)**。
+> **最新版（净版四色 v3：三档灰 / 无道路 / 水岸无黑边）见 [README-v3.md](README-v3.md)**；上一版平滑四色见 [README-smooth-v2.md](README-smooth-v2.md)。
 
-## 平滑四色 v2（2026-12-01，最新推荐）
+## 净版四色 v3（2026-12-01，最新推荐）
+
+按用户最新反馈：山体只保留纯黑/深灰/浅灰三档；**整个模型无任何道路**，移除隧道出口与开关站、只留三座坝；水面外扩 1 格水平护岸，蓝面不再接黑面。
+
+| 文件 | 说明 |
+| --- | --- |
+| [../out/geo-relief-pushihe-4color-v3.3mf](../out/geo-relief-pushihe-4color-v3.3mf) | **Bambu 优先**：单顶层对象、每三角四色，301,526 三角，3,605,662 B |
+| [../out/geo-relief-pushihe-4color-v3-parts.3mf](../out/geo-relief-pushihe-4color-v3-parts.3mf) | 备选：Terrain / Dams 两个顶层对象，3,605,720 B |
+| [../out/geo-relief-pushihe-4color-v3-preview.png](../out/geo-relief-pushihe-4color-v3-preview.png) | 斜视 + 俯视预览 |
+| [build-report-v3.json](build-report-v3.json) | 构建参数、分色/水面/坝体明细 |
+| [verify-report-v3.json](verify-report-v3.json) | 独立校验 66 项全部 PASS |
+| [README-v3.md](README-v3.md) | 完整交付说明、哈希、复现、导入步骤 |
+
+- 颜色：槽1 纯黑 #1A1A1A <100 m；槽2 深灰 #4E545A 100–450 m；槽3 浅灰 #C9CDD1 ≥450 m + 3 坝；槽4 蓝 #2F76B5 水面。
+- 301,526 三角；顶面占比 黑 16.5181% / 深灰 66.5491% / 浅灰 10.7581% / 蓝 6.1747%；水岸蓝-黑共享边 0 条。
+- 导入仍为 **File → Open**，弹窗点 **Append**，不要点 Color match。
+
+## 平滑四色 v2（2026-12-01，上一版）
 
 针对下库坝位、像素感、水面找平、上库环路误判、高海拔灰色重做，**一张连续网格 + 每三角颜色**，旧文件全部保留。
 
 | 文件 | 说明 |
 | --- | --- |
-| [../out/pushihe-terrain-4color-smooth-v2.3mf](../out/pushihe-terrain-4color-smooth-v2.3mf) | **Bambu 优先**：单顶层对象、每三角四色，335,186 三角，4,071,755 B |
-| [../out/pushihe-terrain-4color-smooth-v2-parts.3mf](../out/pushihe-terrain-4color-smooth-v2-parts.3mf) | 备选：Terrain / Buildings / Roads 3 个顶层对象，4,070,534 B |
-| [../out/pushihe-terrain-4color-smooth-v2-preview.png](../out/pushihe-terrain-4color-smooth-v2-preview.png) | 斜视 + 俯视预览 |
+| [../out/geo-relief-pushihe-4color-smooth-v2.3mf](../out/geo-relief-pushihe-4color-smooth-v2.3mf) | **Bambu 优先**：单顶层对象、每三角四色，335,186 三角，4,071,755 B |
+| [../out/geo-relief-pushihe-4color-smooth-v2-parts.3mf](../out/geo-relief-pushihe-4color-smooth-v2-parts.3mf) | 备选：Terrain / Buildings / Roads 3 个顶层对象，4,070,534 B |
+| [../out/geo-relief-pushihe-4color-smooth-v2-preview.png](../out/geo-relief-pushihe-4color-smooth-v2-preview.png) | 斜视 + 俯视预览 |
 | [build-report-smooth-v2.json](build-report-smooth-v2.json) | 构建参数与分色/水面/坝体明细 |
 | [verify-report-smooth-v2.json](verify-report-smooth-v2.json) | 独立校验 62 项全部 PASS |
 | [README-smooth-v2.md](README-smooth-v2.md) | 完整交付说明、哈希、复现、导入步骤 |
@@ -31,17 +48,17 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| [../out/pushihe-terrain-4color.3mf](../out/pushihe-terrain-4color.3mf) | 四色 3MF，4 个独立 part，含 Bambu `model_settings.config` 槽位映射，1,818,309 B |
+| [../out/geo-relief-pushihe-4color.3mf](../out/geo-relief-pushihe-4color.3mf) | 四色 3MF，4 个独立 part，含 Bambu `model_settings.config` 槽位映射，1,818,309 B |
 | [../out/stl-4color/01-terrain.stl](../out/stl-4color/01-terrain.stl) | 山体/地形（挤出机 1） |
 | [../out/stl-4color/02-water.stl](../out/stl-4color/02-water.stl) | 水体：上水库 + 下水库及上游河道（挤出机 2） |
 | [../out/stl-4color/03-buildings.stl](../out/stl-4color/03-buildings.stl) | 建筑物/构筑物，5 个实体（挤出机 3） |
 | [../out/stl-4color/04-roads.stl](../out/stl-4color/04-roads.stl) | 道路，5 个连通网络（挤出机 4） |
-| [../out/pushihe-terrain-4color-preview.png](../out/pushihe-terrain-4color-preview.png) | 预览渲染：斜视 3D + 俯视分件/槽位图 |
+| [../out/geo-relief-pushihe-4color-preview.png](../out/geo-relief-pushihe-4color-preview.png) | 预览渲染：斜视 3D + 俯视分件/槽位图 |
 | [build-report.json](build-report.json) | 生成参数、数据来源、各 part 三角数/体积/包围盒 |
 | [verify-report.json](verify-report.json) | 自动校验结果（33 项全部 PASS，含上库坝 O1 闭环） |
 | [verification-addendum-o1.md](verification-addendum-o1.md) | 上库坝 O1 修复证据及旧独立评审哈希边界 |
 
-既有四格式产物 `out/pushihe-terrain.{3mf,glb,stl,obj}` 未改动（SHA-256 基线见
+既有四格式产物 `out/geo-relief-pushihe.{3mf,glb,stl,obj}` 未改动（SHA-256 基线见
 [data/original-out.sha256](data/original-out.sha256)，校验脚本每次核对）。
 
 ## 精细版 -fine（2026-12-01）
@@ -50,12 +67,12 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| [../out/pushihe-terrain-4color-bambu-aira-single-fine.3mf](../out/pushihe-terrain-4color-bambu-aira-single-fine.3mf) | **Bambu 优先**：单顶层对象、每三角四色，694,052 三角，7,169,984 B |
-| [../out/pushihe-terrain-4color-bambu-aira-parts-fine.3mf](../out/pushihe-terrain-4color-bambu-aira-parts-fine.3mf) | 备选：Terrain/Water/Buildings/Roads 4 个顶层对象，7,166,205 B |
-| [../out/pushihe-terrain-4color-bwgb-fine.3mf](../out/pushihe-terrain-4color-bwgb-fine.3mf) | 六 part 原始结构，7,002,041 B，SHA-256 `1c8da09a…20b841d` |
-| [../out/pushihe-terrain-4color-bwgb-bambu-fine.3mf](../out/pushihe-terrain-4color-bwgb-bambu-fine.3mf) | 六 part + `m:colorgroup`，7,007,298 B |
+| [../out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf](../out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf) | **Bambu 优先**：单顶层对象、每三角四色，694,052 三角，7,169,984 B |
+| [../out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf](../out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf) | 备选：Terrain/Water/Buildings/Roads 4 个顶层对象，7,166,205 B |
+| [../out/geo-relief-pushihe-4color-bwgb-fine.3mf](../out/geo-relief-pushihe-4color-bwgb-fine.3mf) | 六 part 原始结构，7,002,041 B，SHA-256 `1c8da09a…20b841d` |
+| [../out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf](../out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf) | 六 part + `m:colorgroup`，7,007,298 B |
 | [../out/stl-4color-bwgb-fine/](../out/stl-4color-bwgb-fine/) | 6 个独立 STL |
-| [../out/pushihe-terrain-fine-comparison.png](../out/pushihe-terrain-fine-comparison.png) | 修改前/后预览对照 |
+| [../out/geo-relief-pushihe-fine-comparison.png](../out/geo-relief-pushihe-fine-comparison.png) | 修改前/后预览对照 |
 | [verify-report-bwgb-fine.json](verify-report-bwgb-fine.json) | 精细版校验报告，全部 PASS |
 
 - **尺寸/体积**：150.0 × 139.893 × 31.331 mm，694,052 三角，310,344.429 mm³，板中心 (128,128)。
@@ -117,7 +134,7 @@ PUSHIHE_SUFFIX=-fine python3 print/scripts/verify-bambu-aira-style.py
 ## 安装与复现
 
 ```bash
-cd pushihe-terrain
+cd geo-relief-pushihe
 
 # 依赖（当前工作区 satprint 在 t1 的 research 环境，其余在 print/.deps）
 python3 -m pip install --target print/.deps "satprint==0.5.2" matplotlib numpy shapely requests

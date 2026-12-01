@@ -1,8 +1,8 @@
 {
-  "name": "pushihe-terrain",
+  "name": "geo-relief",
   "private": true,
   "type": "module",
-  "description": "Pushihe (Liaoning) pumped-storage real 3D terrain: DEM + Sentinel-2 texture, GLB/STL/OBJ/3MF export, offline three.js viewer",
+  "description": "geo-relief: open DEM + Sentinel-2 3D terrain pipeline (first site: Pushihe, Liaoning); site-agnostic, config-driven, exports GLB/STL/OBJ/3MF + offline three.js viewer",
   "scripts": {
     "acquire": "node scripts/acquire-data.mjs",
     "verify:data": "node scripts/verify-data.mjs",

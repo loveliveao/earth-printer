@@ -7,7 +7,7 @@ from __future__ import annotations
 import zipfile, hashlib
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
 OUT = ROOT / 'out/bambu-four-color-test.3mf'
 COLORS = [('#1A1A1AFF', 'Black'), ('#8A9096FF', 'Gray'), ('#F2F2F2FF', 'White'), ('#2F76B5FF', 'Blue')]
 # 10 mm cubes, separated by 15 mm gaps; build transform places the row near plate centre.

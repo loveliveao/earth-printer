@@ -23,7 +23,7 @@ __pycache__/
 # 核验截图（可由 npm run verify 重新生成）
 verify/*.png
 
-# 与 PUSHIHE_3D_Terrain.html 内容完全一致的独立版（sha256 相同，避免重复入库）
+# 与 geo-relief-pushihe-3d.html 内容完全一致的独立版（sha256 相同，避免重复入库）
 viewer/standalone.html
 
 # 交付包与压缩件

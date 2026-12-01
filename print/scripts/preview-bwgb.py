@@ -95,7 +95,7 @@ def render_preview(parts, relief, labels, width_mm, depth_mm, base_mm, bbox,
     ]
     ax2.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, -0.11),
                fontsize=10, frameon=False)
-    fig.suptitle("out/pushihe-terrain-4color-bwgb.3mf — 6 个独立 part / 4 色 / 无绿色", fontsize=14)
+    fig.suptitle("out/geo-relief-pushihe-4color-bwgb.3mf — 6 个独立 part / 4 色 / 无绿色", fontsize=14)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight", facecolor="white")
     plt.close(fig)

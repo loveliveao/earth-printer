@@ -1,4 +1,4 @@
-# 蒲石河真实 3D 地形（复刻 Aira 效果 · 全开放数据 · 全本地管线）
+# geo-relief · 蒲石河抽水蓄能真实 3D 地形（全开放数据 · 全本地管线）
 
 **一句话**：用公开免 key 的 Copernicus DEM GLO-30 + Sentinel-2 L2A 真彩影像，为**辽宁蒲石河抽水蓄能有限公司**生成可交互、可导出的真实 3D 地形（GLB / STL / OBJ / 3MF + 完全离线的 three.js 查看器）。
 
@@ -7,7 +7,7 @@
 > 数据：Copernicus DEM GLO-30（≈30 m DSM）+ Sentinel-2 L2A TCI（10 m，单景 2024-08-27，云量 0.004363%）
 > 边界：不接入 Aira API、不登录、不复制其素材；**不使用 EOX s2cloudless**（CC BY-NC-SA 非商用）。全部数据免 key、可商用（需署名）。
 
-> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新平滑四色版说明见 [print/README-smooth-v2.md](print/README-smooth-v2.md)。
+> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版四色 v3（三档灰/无道路/水岸无黑边）说明见 [print/README-v3.md](print/README-v3.md)。
 
 ## 0. 一页摘要（可直接作为答复）
 
@@ -34,13 +34,13 @@
 环境要求：**Node.js ≥ 20**（实测 v24.22.3）、npm ≥ 10（实测 11.19.1）。仅**生成预览截图**时才需要本机有 Chromium（`/usr/bin/chromium` 或 `CHROMIUM_PATH` 指向的可执行文件）；构建模型、导出与查看器均不需要浏览器。
 
 ```bash
-cd pushihe-terrain
+cd geo-relief-pushihe
 npm install                 # 安装 esbuild / geotiff / sharp / three / puppeteer-core（97 个包，约 0.6–20 s，视网络）
 npm run build               # data/ → out/（四格式 + viewer 打包 + render/ 截图），约 137 s；--skip-render 可跳过截图
 npm run verify              # 15 项产物自检 → verify/report.json（应全部 ✓，退出码 0）
 ```
 
-**最简单：直接双击根目录的 `PUSHIHE_3D_Terrain.html`**（单文件、已内嵌全部 DEM/影像，无需服务器、无需联网，0 外部请求）。
+**最简单：直接双击根目录的 `geo-relief-pushihe-3d.html`**（单文件、已内嵌全部 DEM/影像，无需服务器、无需联网，0 外部请求）。
 
 或用静态服务器打开完整查看器（`viewer/index.html`）：
 
@@ -56,16 +56,30 @@ npm run acquire             # scripts/acquire-data.mjs：下载 GLO-30 COG + Sen
 npm run verify:data         # 18 项数据校验 → data/validation.json
 ```
 
+## 2.1 换一座电站（通用管线）
+
+管线已站点无关：瓦片、场景、UTM 带号都由 `site.config.json` + AOI 推导。
+
+```bash
+npm run site:new -- --slug=xinjian-terrain --title="新建抽蓄 · 3D 地形" \
+  --bbox=116.62,41.65,116.70,41.71 --out=../xinjian-terrain
+cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm run verify
+```
+
+详细规则、可调参数、已知边界与验收清单见 [docs/reuse-guide.md](docs/reuse-guide.md)。
+蒲石河本身不受影响：`site.config.json` 已锁定 `dem.tile` 与 `imagery.sceneId`，重建结果与历史一致（`verify:determinism` 可证）。
+
 导出与打印：
 
 - 交付产物已在 `out/`，无需再导出；重新构建即可刷新。
-- **拓竹 AMS 四色打印**：用 `out/pushihe-terrain-4color.3mf`，山体/水体/构筑物/道路可独立选中和换耗材，见下文专章。
-- **最新推荐（2026-12-01 平滑四色 v2）**：用 `out/pushihe-terrain-4color-smooth-v2.3mf`。它修正下库坝位、去掉分件竖墙马赛克、水面按 382/59 m 找平、≥450 m 山体变浅灰，导入弹窗仍点 **Append**。详见 [print/README-smooth-v2.md](print/README-smooth-v2.md) 与 [§3.2](#32-平滑四色-v22026-12-01最新推荐)。
-- **Bambu Studio 导入后看不到颜色？** 优先改用 Aira 同款结构的 `out/pushihe-terrain-4color-bambu-aira-single.3mf`（单对象、每三角四色；**2026-12-01 已实机确认四色正常**），导入弹窗的 Quick set 请点 **Append**，不要点 **Color match**；备选 `out/pushihe-terrain-4color-bambu-aira-parts.3mf`（4 个顶层对象）。详见 [print/README-bambu-aira.md](print/README-bambu-aira.md) 与 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)。
-- **上一版精细 -fine**：`out/pushihe-terrain-4color-bambu-aira-single-fine.3mf`（400×373 DEM、平顶坝、隧道口缩小），见 [§3.1](#31-精细版--fine2026-12-01-修订)。
-- **普通 3D 打印**：`out/pushihe-terrain.3mf` 含顶点色，Bambu Studio / PrusaSlicer 直接切片；单色打印用 `out/pushihe-terrain.stl`（已闭合 2-流形，体积 202.28 cm³，需自备支撑）。
-- **网页 / 通用 3D**：用 `out/pushihe-terrain.glb`（内嵌贴图）；无贴图环境用 `out/pushihe-terrain-palettes.glb`。
-- **DCC 软件**：`out/pushihe-terrain.obj` + `.mtl` + `out/textures/`。
+- **拓竹 AMS 四色打印**：用 `out/geo-relief-pushihe-4color.3mf`，山体/水体/构筑物/道路可独立选中和换耗材，见下文专章。
+- **最新推荐（2026-12-01 净版四色 v3）**：用 `out/geo-relief-pushihe-4color-v3.3mf`。山体三档纯黑/深灰/浅灰，**全模型无道路**、只留三座坝，水面外扩 1 格水平护岸后**水边不再发黑**；导入弹窗仍点 **Append**。详见 [print/README-v3.md](print/README-v3.md) 与 [§3.3](#33-净版四色-v32026-12-01最新推荐)。
+- **上一版（平滑四色 v2）**：`out/geo-relief-pushihe-4color-smooth-v2.3mf`，连续网格、下库坝位修正、水面找平；见 [print/README-smooth-v2.md](print/README-smooth-v2.md) 与 [§3.2](#32-平滑四色-v22026-12-01上一版)。
+- **Bambu Studio 导入后看不到颜色？** 优先改用 Aira 同款结构的 `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`（单对象、每三角四色；**2026-12-01 已实机确认四色正常**），导入弹窗的 Quick set 请点 **Append**，不要点 **Color match**；备选 `out/geo-relief-pushihe-4color-bambu-aira-parts.3mf`（4 个顶层对象）。详见 [print/README-bambu-aira.md](print/README-bambu-aira.md) 与 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)。
+- **上一版精细 -fine**：`out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf`（400×373 DEM、平顶坝、隧道口缩小），见 [§3.1](#31-精细版--fine2026-12-01-修订)。
+- **普通 3D 打印**：`out/geo-relief-pushihe.3mf` 含顶点色，Bambu Studio / PrusaSlicer 直接切片；单色打印用 `out/geo-relief-pushihe.stl`（已闭合 2-流形，体积 202.28 cm³，需自备支撑）。
+- **网页 / 通用 3D**：用 `out/geo-relief-pushihe.glb`（内嵌贴图）；无贴图环境用 `out/geo-relief-pushihe-palettes.glb`。
+- **DCC 软件**：`out/geo-relief-pushihe.obj` + `.mtl` + `out/textures/`。
 - 尺寸与比例：长边 150 mm ≈ 1:56,500 水平比例；垂直方向已乘 zScale=1.4。改尺寸用 `--model-size-mm`。
 
 ## 3. 拓竹 AMS 四色分件打印（核心 AOI）
@@ -76,12 +90,12 @@ npm run verify:data         # 18 项数据校验 → data/validation.json
 
 | 文件 | 用途 |
 | --- | --- |
-| [out/pushihe-terrain-4color.3mf](out/pushihe-terrain-4color.3mf) | 四色打印主文件（satprint 原始结构），150.0 × 139.893 × 31.282 mm，256 × 256 mm 板内居中 |
-| [out/pushihe-terrain-4color-bambu-aira-single.3mf](out/pushihe-terrain-4color-bambu-aira-single.3mf) | **Bambu 导入无颜色时优先用这个**：Aira 同款单对象、每三角四色，无父 assembly/无 model_settings |
-| [out/pushihe-terrain-4color-bambu-aira-parts.3mf](out/pushihe-terrain-4color-bambu-aira-parts.3mf) | 备选：4 个顶层对象（Terrain/Water/Buildings/Roads），同样 Aira 结构 |
+| [out/geo-relief-pushihe-4color.3mf](out/geo-relief-pushihe-4color.3mf) | 四色打印主文件（satprint 原始结构），150.0 × 139.893 × 31.282 mm，256 × 256 mm 板内居中 |
+| [out/geo-relief-pushihe-4color-bambu-aira-single.3mf](out/geo-relief-pushihe-4color-bambu-aira-single.3mf) | **Bambu 导入无颜色时优先用这个**：Aira 同款单对象、每三角四色，无父 assembly/无 model_settings |
+| [out/geo-relief-pushihe-4color-bambu-aira-parts.3mf](out/geo-relief-pushihe-4color-bambu-aira-parts.3mf) | 备选：4 个顶层对象（Terrain/Water/Buildings/Roads），同样 Aira 结构 |
 | [out/bambu-four-color-test.3mf](out/bambu-four-color-test.3mf) | 四色小方块测试件，用于区分导入流程/版本问题 |
 | [out/stl-4color/](out/stl-4color/) | 每色独立 STL，用于水密、三角数和单独切片检查 |
-| [out/pushihe-terrain-4color-preview.png](out/pushihe-terrain-4color-preview.png) | 斜视 3D 与俯视分件预览 |
+| [out/geo-relief-pushihe-4color-preview.png](out/geo-relief-pushihe-4color-preview.png) | 斜视 3D 与俯视分件预览 |
 | [print/verify-report.json](print/verify-report.json) | 33 项自动检查，含上库坝 O1 闭环和原四格式 SHA-256 复核 |
 
 ### 3.1 精细版 -fine（2026-12-01 修订）
@@ -94,19 +108,19 @@ npm run verify:data         # 18 项数据校验 → data/validation.json
 
 | 文件 | 用途 |
 | --- | --- |
-| [out/pushihe-terrain-4color-bambu-aira-single-fine.3mf](out/pushihe-terrain-4color-bambu-aira-single-fine.3mf) | **Bambu Studio 优先**：单对象、每三角四色，694,052 三角 |
-| [out/pushihe-terrain-4color-bambu-aira-parts-fine.3mf](out/pushihe-terrain-4color-bambu-aira-parts-fine.3mf) | 备选：Terrain/Water/Buildings/Roads 4 个顶层对象 |
-| [out/pushihe-terrain-4color-bwgb-fine.3mf](out/pushihe-terrain-4color-bwgb-fine.3mf) | 六 part + `model_settings` 原始结构，供检查/其他切片器 |
-| [out/pushihe-terrain-4color-bwgb-bambu-fine.3mf](out/pushihe-terrain-4color-bwgb-bambu-fine.3mf) | 六 part + `m:colorgroup` 中间文件 |
+| [out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf](out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf) | **Bambu Studio 优先**：单对象、每三角四色，694,052 三角 |
+| [out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf](out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf) | 备选：Terrain/Water/Buildings/Roads 4 个顶层对象 |
+| [out/geo-relief-pushihe-4color-bwgb-fine.3mf](out/geo-relief-pushihe-4color-bwgb-fine.3mf) | 六 part + `model_settings` 原始结构，供检查/其他切片器 |
+| [out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf](out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf) | 六 part + `m:colorgroup` 中间文件 |
 | [out/stl-4color-bwgb-fine/](out/stl-4color-bwgb-fine/) | 每色独立 STL（6 个） |
-| [out/pushihe-terrain-4color-bwgb-fine-preview.png](out/pushihe-terrain-4color-bwgb-fine-preview.png) | 精细版预览 |
-| [out/pushihe-terrain-fine-comparison.png](out/pushihe-terrain-fine-comparison.png) | 修改前/后对照（200×187 vs 400×373） |
+| [out/geo-relief-pushihe-4color-bwgb-fine-preview.png](out/geo-relief-pushihe-4color-bwgb-fine-preview.png) | 精细版预览 |
+| [out/geo-relief-pushihe-fine-comparison.png](out/geo-relief-pushihe-fine-comparison.png) | 修改前/后对照（200×187 vs 400×373） |
 | [print/verify-report-bwgb-fine.json](print/verify-report-bwgb-fine.json) | 精细版自动校验报告（全部 PASS） |
 
 **尺寸**：150.0 × 139.893 × 31.331 mm；**三角**：694,052；**水密体积**：310,344.429 mm³；256×256 板居中。
 **哈希**：bwgb-fine `1c8da09a…20b841d`；bwgb-bambu-fine `d9db467a…e15679183`；aira-parts-fine `41677d0b…32395d757`；aira-single-fine `1bb3b832…004ab11d`（完整 SHA-256 见 `print/build-report-bwgb-fine.json`）。
 
-### 3.2 平滑四色 v2（2026-12-01，最新推荐）
+### 3.2 平滑四色 v2（2026-12-01，上一版）
 
 针对“下库坝位、像素感、水面找平、上库环路误判、高海拔灰色”重做：**一张连续网格 + 每三角颜色**，不再用六个分件拼地形；旧文件全部保留。
 
@@ -117,13 +131,32 @@ npm run verify:data         # 18 项数据校验 → data/validation.json
 
 | 文件 | 用途 |
 | --- | --- |
-| [out/pushihe-terrain-4color-smooth-v2.3mf](out/pushihe-terrain-4color-smooth-v2.3mf) | **最新推荐**：单对象每三角四色，4,071,755 B |
-| [out/pushihe-terrain-4color-smooth-v2-parts.3mf](out/pushihe-terrain-4color-smooth-v2-parts.3mf) | 备选：Terrain/Buildings/Roads 3 个顶层对象 |
-| [out/pushihe-terrain-4color-smooth-v2-preview.png](out/pushihe-terrain-4color-smooth-v2-preview.png) | 斜视 + 俯视预览 |
+| [out/geo-relief-pushihe-4color-smooth-v2.3mf](out/geo-relief-pushihe-4color-smooth-v2.3mf) | **最新推荐**：单对象每三角四色，4,071,755 B |
+| [out/geo-relief-pushihe-4color-smooth-v2-parts.3mf](out/geo-relief-pushihe-4color-smooth-v2-parts.3mf) | 备选：Terrain/Buildings/Roads 3 个顶层对象 |
+| [out/geo-relief-pushihe-4color-smooth-v2-preview.png](out/geo-relief-pushihe-4color-smooth-v2-preview.png) | 斜视 + 俯视预览 |
 | [print/verify-report-smooth-v2.json](print/verify-report-smooth-v2.json) | 独立校验 62 项全部 PASS |
 | [print/README-smooth-v2.md](print/README-smooth-v2.md) | 本版完整交付说明 |
 
 导入仍用 **File → Open**，弹窗点 **Append**，不要点 Color match。哈希：single `10288147…aec9a02b`，parts `fcf082b0…5c0b658877`。
+
+### 3.3 净版四色 v3（2026-12-01，最新推荐）
+
+按最新反馈重做：山体只保留**纯黑 / 深灰 / 浅灰**三档，**整个模型不再有任何道路**，并修正水面边缘发黑；旧版本文件全部保留。
+
+- **颜色**：槽1 纯黑 #1A1A1A（<100 m）；槽2 深灰 #4E545A（100–450 m，占比最大）；槽3 浅灰 #C9CDD1（≥450 m + 三座坝）；槽4 蓝 #2F76B5（上库 382.0 m / 下库 59.0 m 水平水面）。
+- **去道路**：不再生成道路网格；隧道出口（下水口）way/1019397031 与开关站 way/1019397032 一并移除，只保留三座坝。
+- **水岸无黑边**：每个水体向外扩 **1 格**压平为水平护岸，贴水一圈三角形统一染深灰；蓝色水面与黑色山体共享边 **0 条**。
+- **几何**：301,526 三角，150.0×139.89265×31.331 mm，闭合 2-流形；单对象每三角四色，仍为 Aira 同款 Bambu 颜色结构。
+
+| 文件 | 用途 |
+| --- | --- |
+| [out/geo-relief-pushihe-4color-v3.3mf](out/geo-relief-pushihe-4color-v3.3mf) | **最新推荐**：单对象每三角四色，3,605,662 B，SHA-256 `e759bdef…b4833e33e` |
+| [out/geo-relief-pushihe-4color-v3-parts.3mf](out/geo-relief-pushihe-4color-v3-parts.3mf) | 备选：Terrain / Dams 两个顶层对象，3,605,720 B |
+| [out/geo-relief-pushihe-4color-v3-preview.png](out/geo-relief-pushihe-4color-v3-preview.png) | 斜视 + 俯视预览 |
+| [print/verify-report-v3.json](print/verify-report-v3.json) | 独立校验 66 项全部 PASS |
+| [print/README-v3.md](print/README-v3.md) | 本版完整交付说明、哈希、复现与导入步骤 |
+
+导入仍为 **File → Open**，弹窗点 **Append**，不要点 Color match。分色占比：黑 16.5181% / 深灰 66.5491% / 浅灰 10.7581% / 蓝 6.1747%。
 
 ### AMS 槽位与单独改色
 
@@ -157,12 +190,12 @@ AMS 槽位；不要只给整个对象统一换色。文件已写入上表 1/2/3/
 
 | 文件 | 大小 | 内容 |
 |---|---|---|
-| `pushihe-terrain.3mf` | 5.87 MiB | **默认推荐**。OPC zip，basecolors 调色板 + 每三角形顶点色，单位 mm |
-| `pushihe-terrain.glb` | 14.45 MiB | glTF 2.0，内嵌 1058×917 JPEG 卫星贴图 + UV，米制 |
-| `pushihe-terrain-palettes.glb` | 17.22 MiB | 同几何，COLOR_0 顶点色（自然地形 + 50 m 等高线烘焙），米制 |
-| `pushihe-terrain.stl` | 25.19 MiB | 二进制 STL，528,374 三角形，mm，无颜色 |
-| `pushihe-terrain.obj` + `.mtl` | 50.58 MiB / 200 B | OBJ v/vt/vn + map_Kd 卫星贴图，mm |
-| `textures/pushihe-terrain-satellite.jpg` | 293,001 B | OBJ/GLB 用到的卫星贴图 |
+| `geo-relief-pushihe.3mf` | 5.87 MiB | **默认推荐**。OPC zip，basecolors 调色板 + 每三角形顶点色，单位 mm |
+| `geo-relief-pushihe.glb` | 14.45 MiB | glTF 2.0，内嵌 1058×917 JPEG 卫星贴图 + UV，米制 |
+| `geo-relief-pushihe-palettes.glb` | 17.22 MiB | 同几何，COLOR_0 顶点色（自然地形 + 50 m 等高线烘焙），米制 |
+| `geo-relief-pushihe.stl` | 25.19 MiB | 二进制 STL，528,374 三角形，mm，无颜色 |
+| `geo-relief-pushihe.obj` + `.mtl` | 50.58 MiB / 200 B | OBJ v/vt/vn + map_Kd 卫星贴图，mm |
+| `textures/geo-relief-pushihe-satellite.jpg` | 293,001 B | OBJ/GLB 用到的卫星贴图 |
 | `terrain-manifest.json` | 5,094 B | 参数、网格统计、地理参考、逐文件 bytes + sha256、署名 |
 
 **渲染（render/，6 张 1600×1000 PNG）**：`hero` / `top` / `contours` / `contours-25m` / `natural-hero` / `zscale-3`。
@@ -229,7 +262,7 @@ AMS 槽位；不要只给整个对象统一换色。文件已写入上表 1/2/3/
 ## 11. 目录结构
 
 ```
-pushihe-terrain/
+geo-relief-pushihe/
   README.md               本文件
   package.json            npm 脚本：acquire / verify:data / build / render / verify / verify:determinism
   data/                   aoi.geojson、dem/(dem.f32+dem.json)、imagery/(satellite.jpg+.json)、README.md、validation.json

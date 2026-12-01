@@ -59,7 +59,7 @@ def sha256(path: Path) -> str:
 
 
 def protected_hashes() -> dict:
-    paths = [ROOT / "out" / "pushihe-terrain-4color.3mf"]
+    paths = [ROOT / "out" / "geo-relief-pushihe-4color.3mf"]
     baseline = {}
     for line in (DATA / "original-out.sha256").read_text().splitlines():
         digest, name = line.split(None, 1)
@@ -169,7 +169,7 @@ def main() -> None:
         })
 
     report = {
-        "model": f"pushihe-terrain-4color-bwgb{suffix}",
+        "model": f"geo-relief-pushihe-4color-bwgb{suffix}",
         "suffix": suffix,
         "dem_cols_override": int(dem_cols) if dem_cols else None,
         "bbox_wsen": list(CORE),
@@ -230,13 +230,13 @@ def main() -> None:
         "OpenFreeMap roads. Visibility exaggerations are documented; not surveyed. "
         "Built with unmodified satprint 0.5.2 (BSD-3-Clause)."
     )
-    target = OUT / f"pushihe-terrain-4color-bwgb{suffix}.3mf"
-    target.write_bytes(write_3mf(parts, name=f"pushihe-terrain-4color-bwgb{suffix}",
+    target = OUT / f"geo-relief-pushihe-4color-bwgb{suffix}.3mf"
+    target.write_bytes(write_3mf(parts, name=f"geo-relief-pushihe-4color-bwgb{suffix}",
                                  attribution=attribution, plate_center=plate_center("256")))
     report["3mf"] = str(target.relative_to(ROOT))
     report["3mf_bytes"] = target.stat().st_size
     report["3mf_sha256"] = sha256(target)
-    preview_path = OUT / f"pushihe-terrain-4color-bwgb{suffix}-preview.png"
+    preview_path = OUT / f"geo-relief-pushihe-4color-bwgb{suffix}-preview.png"
     preview = load_module("preview_bwgb", Path(__file__).with_name("preview-bwgb.py"))
     preview.render_preview(parts, relief, labels, width_mm, depth_mm, base_mm, bbox,
                            preview_path, band_stats)

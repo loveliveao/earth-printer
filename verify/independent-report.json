@@ -12,13 +12,13 @@
   "buildExit": 0,
   "buildDur": 137,
   "inventory": {
-    "pushihe-terrain.glb": 15154992,
-    "pushihe-terrain-palettes.glb": 18056644,
-    "pushihe-terrain.stl": 26418784,
-    "pushihe-terrain.obj": 53036200,
-    "pushihe-terrain.mtl": 200,
-    "pushihe-terrain.3mf": 6154069,
-    "textures/pushihe-terrain-satellite.jpg": 293001,
+    "geo-relief-pushihe.glb": 15154992,
+    "geo-relief-pushihe-palettes.glb": 18056644,
+    "geo-relief-pushihe.stl": 26418784,
+    "geo-relief-pushihe.obj": 53036200,
+    "geo-relief-pushihe.mtl": 200,
+    "geo-relief-pushihe.3mf": 6154069,
+    "textures/geo-relief-pushihe-satellite.jpg": 293001,
     "terrain-manifest.json": 5094
   },
   "results": [
@@ -29,13 +29,13 @@
       "evidence": "build exit=0 用时=137s；产物 8/8 存在且非空",
       "data": {
         "inventory": {
-          "pushihe-terrain.glb": 15154992,
-          "pushihe-terrain-palettes.glb": 18056644,
-          "pushihe-terrain.stl": 26418784,
-          "pushihe-terrain.obj": 53036200,
-          "pushihe-terrain.mtl": 200,
-          "pushihe-terrain.3mf": 6154069,
-          "textures/pushihe-terrain-satellite.jpg": 293001,
+          "geo-relief-pushihe.glb": 15154992,
+          "geo-relief-pushihe-palettes.glb": 18056644,
+          "geo-relief-pushihe.stl": 26418784,
+          "geo-relief-pushihe.obj": 53036200,
+          "geo-relief-pushihe.mtl": 200,
+          "geo-relief-pushihe.3mf": 6154069,
+          "textures/geo-relief-pushihe-satellite.jpg": 293001,
           "terrain-manifest.json": 5094
         },
         "buildExit": 0,
@@ -108,7 +108,7 @@
       "evidence": "三角形=528374；期望字节=26418784 实际=26418784；NaN=0；bbox(min)=-75,-7,-64.57 bbox(max)=75,13.52,64.57（mm）",
       "data": {
         "tri": 528374,
-        "header": "pushihe-terrain | Copernicus GLO-30 DEM + Sentinel-2 L2A | units: millimeter | z",
+        "header": "geo-relief-pushihe | Copernicus GLO-30 DEM + Sentinel-2 L2A | units: millimeter | z",
         "min": [
           -75,
           -7,
@@ -140,10 +140,10 @@
       "id": "D2",
       "name": "OBJ 引用 MTL 与贴图文件存在",
       "status": "PASS",
-      "evidence": "mtllib=pushihe-terrain.mtl(存在=true) map_Kd(MTL内)=textures/pushihe-terrain-satellite.jpg(存在=true)",
+      "evidence": "mtllib=geo-relief-pushihe.mtl(存在=true) map_Kd(MTL内)=textures/geo-relief-pushihe-satellite.jpg(存在=true)",
       "data": {
         "mtlExists": true,
-        "mtlMapKd": "textures/pushihe-terrain-satellite.jpg",
+        "mtlMapKd": "textures/geo-relief-pushihe-satellite.jpg",
         "texExists": true
       }
     },

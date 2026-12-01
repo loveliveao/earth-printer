@@ -9,17 +9,17 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGET = ROOT.parent / "pushihe-terrain-bwgb-delivery.zip"
-ROOT_FILES = [".gitignore", "README.md", "PUSHIHE_3D_Terrain.html",
+TARGET = ROOT.parent / "geo-relief-pushihe-bwgb-delivery.zip"
+ROOT_FILES = [".gitignore", "README.md", "geo-relief-pushihe-3d.html",
               "package.json", "package-lock.json"]
 ROOT_DIRS = ["data", "docs", "out", "render", "scripts", "viewer", "verify",
              "research", "print"]
 REQUIRED = {
-    "README.md", "PUSHIHE_3D_Terrain.html", "docs/feasibility-report.md",
-    "out/pushihe-terrain-4color-bwgb.3mf",
-    "out/pushihe-terrain-4color-bwgb-preview.png",
-    "out/pushihe-terrain.3mf", "out/pushihe-terrain.glb",
-    "out/pushihe-terrain.stl", "out/pushihe-terrain.obj",
+    "README.md", "geo-relief-pushihe-3d.html", "docs/feasibility-report.md",
+    "out/geo-relief-pushihe-4color-bwgb.3mf",
+    "out/geo-relief-pushihe-4color-bwgb-preview.png",
+    "out/geo-relief-pushihe.3mf", "out/geo-relief-pushihe.glb",
+    "out/geo-relief-pushihe.stl", "out/geo-relief-pushihe.obj",
     "print/README-bwgb.md", "print/build-report-bwgb.json",
     "print/verify-report-bwgb.json", "print/verify-report-bwgb-independent.md",
     "print/README.md", "print/verify-report.md", "print/verify-report.json",
@@ -63,15 +63,15 @@ def main() -> None:
     if forbidden:
         raise RuntimeError(f"excluded files selected: {forbidden[:10]}")
 
-    expected_target = ROOT.parent / "pushihe-terrain-bwgb-delivery.zip"
+    expected_target = ROOT.parent / "geo-relief-pushihe-bwgb-delivery.zip"
     if TARGET.resolve() != expected_target.resolve():
         raise RuntimeError(f"unexpected target: {TARGET.resolve()}")
     temporary = TARGET.with_suffix(".zip.tmp")
     with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED,
                          compresslevel=6) as z:
         for path in files:
-            z.write(path, "pushihe-terrain/" + path.relative_to(ROOT).as_posix())
-    model_rel = "out/pushihe-terrain-4color-bwgb.3mf"
+            z.write(path, "geo-relief-pushihe/" + path.relative_to(ROOT).as_posix())
+    model_rel = "out/geo-relief-pushihe-4color-bwgb.3mf"
     disk_hash = sha256((ROOT / model_rel).read_bytes())
     with zipfile.ZipFile(temporary) as z:
         bad = z.testzip()
@@ -79,7 +79,7 @@ def main() -> None:
             raise RuntimeError(f"ZIP CRC failure: {bad}")
         if len(z.infolist()) != len(files):
             raise RuntimeError("ZIP entry count mismatch")
-        zip_hash = sha256(z.read("pushihe-terrain/" + model_rel))
+        zip_hash = sha256(z.read("geo-relief-pushihe/" + model_rel))
         if zip_hash != disk_hash:
             raise RuntimeError(f"3MF hash mismatch: zip={zip_hash} disk={disk_hash}")
     os.replace(temporary, TARGET)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify out/pushihe-terrain-4color-bwgb.3mf and the per-part STLs."""
+"""Verify out/geo-relief-pushihe-4color-bwgb.3mf and the per-part STLs."""
 from __future__ import annotations
 
 import hashlib
@@ -26,7 +26,7 @@ V1_3MF_SHA256 = "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e23
 
 
 def main() -> None:
-    target = ROOT / "out" / f"pushihe-terrain-4color-bwgb{SUFFIX}.3mf"
+    target = ROOT / "out" / f"geo-relief-pushihe-4color-bwgb{SUFFIX}.3mf"
     checks: list[dict] = []
 
     def check(name: str, ok: bool, detail="") -> None:
@@ -113,7 +113,7 @@ def main() -> None:
     unchanged = all(hashlib.sha256((ROOT / p).read_bytes()).hexdigest() == d
                     for p, d in baseline.items())
     check("original four-format products untouched", unchanged, str(sorted(baseline)))
-    v1 = ROOT / "out" / "pushihe-terrain-4color.3mf"
+    v1 = ROOT / "out" / "geo-relief-pushihe-4color.3mf"
     v1_sha = hashlib.sha256(v1.read_bytes()).hexdigest()
     check("v1 four-color 3MF untouched", v1_sha == V1_3MF_SHA256, v1_sha)
 

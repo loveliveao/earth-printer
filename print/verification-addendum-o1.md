@@ -7,7 +7,7 @@
 - [verify-report.md](verify-report.md) 是 t3 对 O1 修复前模型的独立评审，评审对象 SHA-256 为
   `d9295b26353619aa1b4870b0f0a094ce865f05ded799cbcc40973270ba59c544`。
   其中的 O1（上水库坝未建模）已在后续构建中修复；**不把旧评审的 PASS 冒充为对新哈希的独立复审**。
-- 当前 `out/pushihe-terrain-4color.3mf` SHA-256 为
+- 当前 `out/geo-relief-pushihe-4color.3mf` SHA-256 为
   `620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230`。
 - 当前自动验证见 [verify-report.json](verify-report.json)：**33/33 PASS**。
 
@@ -21,7 +21,7 @@
    **18.667 mm**，与源 polygon 投影值 **18.664 mm** 相差 0.003 mm（顶点量化）。
 4. 模型仍为 4 个独立 part / 4 个 AMS 槽位，尺寸 150.0 × 139.893 × 31.282 mm；
    四 part 均 watertight，每色 STL 与 3MF 三角数一致。
-5. 原有 `out/pushihe-terrain.{3mf,glb,stl,obj}` 的 SHA-256 基线复核不变。
+5. 原有 `out/geo-relief-pushihe.{3mf,glb,stl,obj}` 的 SHA-256 基线复核不变。
 
 ## 仍需注意的打印事项
 

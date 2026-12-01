@@ -2,9 +2,9 @@
 
 - 任务：t5 独立复验含上库坝体的最终四色 3MF 与交付包（只读，不修改文件）
 - 评审员：qa-reviewer ｜ attempt_id：113da850-3165-44e0-936f-9e793d8c9d0e
-- 被检 3MF：pushihe-terrain/out/pushihe-terrain-4color.3mf
+- 被检 3MF：geo-relief-pushihe/out/geo-relief-pushihe-4color.3mf
   - 大小 1,818,309 B，sha256 = 620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230
-- 被检交付包：/workspace/VibeCoding/pushihe-terrain-delivery.zip
+- 被检交付包：/workspace/VibeCoding/geo-relief-delivery.zip
   - 大小 68,798,362 B，sha256 = 574ed680387ce180c7e9bf474c91ee6357c9a36298ad25e83a4f9ef1c7240429（与 .sha256 文件一致）
 - 性质：独立复算（自写 numpy 拓扑 + trimesh 5.2.2 交叉 + shapely 反投影 + zipfile/sha256），不采信实现方自检。
 
@@ -45,21 +45,21 @@
 | 10 | 上库坝平面真实比例 ~18mm | PASS | XY 对角 18.667 mm，scale=1.0（未 ×3） |
 | 11 | 上库坝高度仍夸张 | PASS | print_height_mm 4.108（20 m×8 放大） |
 | 12 | 水体含上库 way/956430431 与下库 NDWI 两壳 | PASS | water 2 分量：上库 2504 三角（dist 0.087 mm）、下库及河道 9124 三角（dist 0.347 mm） |
-| 13 | 原四格式 sha256 未变 | PASS | sha256sum -c print/data/original-out.sha256：out/pushihe-terrain.{3mf,glb,stl,obj} 全 OK |
+| 13 | 原四格式 sha256 未变 | PASS | sha256sum -c print/data/original-out.sha256：out/geo-relief-pushihe.{3mf,glb,stl,obj} 全 OK |
 | 14 | 交付 zip 存在、可解压 | PASS | 169 条目；zipfile.testzip()=None（全部 CRC 通过）；sha256 574ed680… |
 | 15 | zip 含新版 3MF/STL/预览/README/可行性报告/单文件 HTML | PASS | 见下“交付包内容” |
-| 16 | zip 不含 node_modules / data/source / research/_raw / .git | PASS | 四类模式命中数均 0；顶层仅 pushihe-terrain/ |
-| 17 | zip 内 3MF 与磁盘 3MF 一致 | PASS | 包内 out/pushihe-terrain-4color.3mf sha256=620ff130…（同磁盘） |
+| 16 | zip 不含 node_modules / data/source / research/_raw / .git | PASS | 四类模式命中数均 0；顶层仅 geo-relief-pushihe/ |
+| 17 | zip 内 3MF 与磁盘 3MF 一致 | PASS | 包内 out/geo-relief-pushihe-4color.3mf sha256=620ff130…（同磁盘） |
 | 18 | 每色 STL 与 3MF 三角数一致 | PASS | 01-terrain (7620484B→152408) / 02-water (581484→11628) / 03-buildings (4484→88) / 04-roads (760284→15204)，均等于 3MF 各 part 三角数 |
 
-## 交付包内容（zip 内，顶层 pushihe-terrain/）
+## 交付包内容（zip 内，顶层 geo-relief-pushihe/）
 
-- 新版 3MF：out/pushihe-terrain-4color.3mf（1,818,309 B）
+- 新版 3MF：out/geo-relief-pushihe-4color.3mf（1,818,309 B）
 - 每色 STL：out/stl-4color/01-terrain.stl、02-water.stl、03-buildings.stl、04-roads.stl
-- 预览：out/pushihe-terrain-4color-preview.png（662,078 B）+ render/、verify/、viewer 多张渲染
+- 预览：out/geo-relief-pushihe-4color-preview.png（662,078 B）+ render/、verify/、viewer 多张渲染
 - README：README.md、print/README.md、data/README.md
 - 可行性报告：docs/feasibility-report.md（8,356 B）
-- 单文件 HTML：PUSHIHE_3D_Terrain.html（1,638,244 B，自含底图）+ viewer/standalone.html、viewer/index.html
+- 单文件 HTML：geo-relief-pushihe-3d.html（1,638,244 B，自含底图）+ viewer/standalone.html、viewer/index.html
 - 另有 print/research.md、print/verify-report.md（t3）、print/verification-addendum-o1.md、verify/report.md 等
 
 ## 观察与非阻断风险
@@ -72,7 +72,7 @@
 
 ## 复核命令摘要
 
-- 结构/材质/model_settings：python3 zipfile + xml.etree 解析 out/pushihe-terrain-4color.3mf
+- 结构/材质/model_settings：python3 zipfile + xml.etree 解析 out/geo-relief-pushihe-4color.3mf
 - 拓扑/体积/分量：自写 numpy 有向边+并查集；trimesh 5.2.2 交叉（PYTHONPATH=print/.deps:print/research/_env/site）
 - buildings/water 匹配：shapely 质心 + Web Mercator 反投影
 - 交付包：zipfile.testzip() 全 CRC；逐成员 sha256；禁项正则扫描

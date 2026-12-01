@@ -5,7 +5,7 @@ import collections, hashlib, json, math, sys, zipfile, xml.etree.ElementTree as 
 from pathlib import Path
 import numpy as np
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
 REPORT = ROOT / 'print' / 'build-report-smooth-v2.json'
 NS = {'c': 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02',
       'm': 'http://schemas.microsoft.com/3dmanufacturing/material/2015/02'}

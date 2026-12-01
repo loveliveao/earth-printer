@@ -4,11 +4,11 @@ from __future__ import annotations
 import hashlib, zipfile
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
-OUT = Path('/workspace/VibeCoding/pushihe-terrain-bambu-aira-fix.zip')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
+OUT = Path('/workspace/VibeCoding/geo-relief-bambu-aira-fix.zip')
 FILES = [
-    'out/pushihe-terrain-4color-bambu-aira-single.3mf',
-    'out/pushihe-terrain-4color-bambu-aira-parts.3mf',
+    'out/geo-relief-pushihe-4color-bambu-aira-single.3mf',
+    'out/geo-relief-pushihe-4color-bambu-aira-parts.3mf',
     'out/bambu-four-color-test.3mf',
     'print/README-bambu-aira.md',
     'print/bambu-3mf-color-import.md',

@@ -1,11 +1,11 @@
 {
   "input": {
-    "path": "out/pushihe-terrain-4color-bwgb-fine.3mf",
+    "path": "out/geo-relief-pushihe-4color-bwgb-fine.3mf",
     "bytes": 7002041,
     "sha256": "1c8da09a5da84b689009f2d41ae02ea81bef4f67151167d84d310bbab20b841d"
   },
   "output": {
-    "path": "out/pushihe-terrain-4color-bwgb-bambu-fine.3mf",
+    "path": "out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf",
     "bytes": 7007298,
     "sha256": "d9db467a81c3fbf3c618c278792f957eaedfe67f9d0577b8bebab41e15679183"
   },

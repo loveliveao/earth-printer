@@ -42,7 +42,7 @@
     ]
   },
   "satellite": {
-    "file": "out/textures/pushihe-terrain-satellite.jpg",
+    "file": "out/textures/geo-relief-pushihe-satellite.jpg",
     "width": 1058,
     "height": 917,
     "format": "jpeg",

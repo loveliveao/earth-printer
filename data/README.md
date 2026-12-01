@@ -5,7 +5,7 @@
 - 全部数据来自**免登录、免付费、可商用**的公开源（Copernicus DEM on Maxar AWS Open Data、Sentinel-2 L2A on Element84 earth-search）。
 - **未调用 Aira 任何登录/付费接口。**
 - **未下载、未使用、不交付 EOX s2cloudless**（许可 CC BY-NC-SA 4.0 非商用）。t1 曾在 `research/_raw/eox/` 留有对比小样，属调研取证，**不得进入 out/ 或交付物**。
-- 大文件只落在 `data/source/`，已由 `pushihe-terrain/.gitignore` 排除。
+- 大文件只落在 `data/source/`，已由 `geo-relief/.gitignore` 排除。
 
 ## 1. 文件清单
 
@@ -82,13 +82,13 @@ const lat = north - (y + 0.5) / meta.height * (north - south);
 ## 4. 复现命令
 
 ```bash
-cd pushihe-terrain
+cd geo-relief
 npm install --cache /workspace/VibeCoding/scratch/npm-cache    # geotiff ^2.1.3, sharp ^0.34.5
 node scripts/acquire-data.mjs    # 下载源 -> 裁剪 DEM -> 重投影影像 -> 写 data/dem 与 data/imagery
 node scripts/verify-data.mjs     # 18 项校验 -> 写 data/validation.json（任一失败 exit 1）
 ```
 
-两个脚本只写 `pushihe-terrain/` 内路径。`verify-data.mjs` 的退出码可直接当 CI 断言用。
+两个脚本只写 `geo-relief/` 内路径。`verify-data.mjs` 的退出码可直接当 CI 断言用。
 
 ### 4.1 裁剪与重采样参数
 
@@ -155,7 +155,7 @@ node scripts/verify-data.mjs     # 18 项校验 -> 写 data/validation.json（�
 ### 5.4 边界与红线
 
 - AOI 东界 124.735°E；本数据裁剪东界 **124.7475°E < 124.75°E**，**未越过鸭绿江主航道**（中朝界河），符合 t1/captain 约束。
-- 未写入 `pushihe-terrain/` 以外任何路径；未使用需登录/付费数据源；非商用图层未进入任何交付目录。
+- 未写入 `geo-relief/` 以外任何路径；未使用需登录/付费数据源；非商用图层未进入任何交付目录。
 
 ## 6. 已知问题与给 t3 / t4 的建议
 

@@ -1,5 +1,5 @@
 {
-  "pushihe-terrain-4color-bambu-aira-parts.3mf": {
+  "geo-relief-pushihe-4color-bambu-aira-parts.3mf": {
     "bytes": 1954645,
     "sha256": "ffc5c5188b1316277f5d9aec35a6ace577bd034125fc8de6fdbf8d064cc38ce3",
     "zip_entries": [
@@ -42,7 +42,7 @@
       }
     ]
   },
-  "pushihe-terrain-4color-bambu-aira-single.3mf": {
+  "geo-relief-pushihe-4color-bambu-aira-single.3mf": {
     "bytes": 1947879,
     "sha256": "e01e1f084f5f988730031425b2e8cabda863b64e2ae2ac79118702558c697c89",
     "zip_entries": [

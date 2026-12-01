@@ -11,9 +11,9 @@
 
 | 文件 | 说明 | 大小 | SHA-256 |
 | --- | --- | ---: | --- |
-| [../out/pushihe-terrain-4color-smooth-v2.3mf](../out/pushihe-terrain-4color-smooth-v2.3mf) | **Bambu 优先**：单顶层对象、每三角四色，Aira 同款颜色通道 | 4,071,755 B | 10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b |
-| [../out/pushihe-terrain-4color-smooth-v2-parts.3mf](../out/pushihe-terrain-4color-smooth-v2-parts.3mf) | 备选：Terrain / Buildings / Roads 3 个顶层对象，颜色相同 | 4,070,534 B | fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877 |
-| [../out/pushihe-terrain-4color-smooth-v2-preview.png](../out/pushihe-terrain-4color-smooth-v2-preview.png) | 斜视 3D + 俯视预览 | 954,101 B | — |
+| [../out/geo-relief-pushihe-4color-smooth-v2.3mf](../out/geo-relief-pushihe-4color-smooth-v2.3mf) | **Bambu 优先**：单顶层对象、每三角四色，Aira 同款颜色通道 | 4,071,755 B | 10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b |
+| [../out/geo-relief-pushihe-4color-smooth-v2-parts.3mf](../out/geo-relief-pushihe-4color-smooth-v2-parts.3mf) | 备选：Terrain / Buildings / Roads 3 个顶层对象，颜色相同 | 4,070,534 B | fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877 |
+| [../out/geo-relief-pushihe-4color-smooth-v2-preview.png](../out/geo-relief-pushihe-4color-smooth-v2-preview.png) | 斜视 3D + 俯视预览 | 954,101 B | — |
 | [build-report-smooth-v2.json](build-report-smooth-v2.json) | 构建参数、分色统计、水面、坝体明细 | — | — |
 | [verify-report-smooth-v2.json](verify-report-smooth-v2.json) | 独立校验，62 项全部 PASS | — | — |
 | [scripts/build-smooth-v2.py](scripts/build-smooth-v2.py) | 本版构建脚本 | 30.6 KB | — |
@@ -34,7 +34,7 @@
 
 ## 3. 导入 Bambu Studio
 
-1. **File → Open** 选 pushihe-terrain-4color-smooth-v2.3mf。
+1. **File → Open** 选 geo-relief-pushihe-4color-smooth-v2.3mf。
 2. 若弹出 **Standard 3mf Import color**：请点 **Append**，不要点 **Color match**（Color match 会把颜色匹配到当前已有耗材，只有一种默认耗材时四色会被压成同色）。
 3. 打开后是一个对象、四个颜色组；把槽位 1–4 分别装黑、中灰、浅灰、蓝即可。若想逐个对象检查，用 -parts.3mf（Terrain / Buildings / Roads 三个对象）。
 4. 本机无 Bambu Studio 二进制，未做本机实机切片；该文件由独立脚本做静态结构校验（62 项 PASS），请导入后截图回传确认。
@@ -57,7 +57,7 @@
 ## 5. 复现与校验
 
 ~~~bash
-cd /workspace/VibeCoding/pushihe-terrain
+cd /workspace/VibeCoding/geo-relief
 PYTHONPATH=print/.deps:print/research/_env/site python3 print/scripts/build-smooth-v2.py
 PYTHONPATH=print/.deps:print/research/_env/site python3 print/scripts/verify-smooth-v2.py
 # 期望：{"verdict": "PASS", "total": 62, "failed": 0}

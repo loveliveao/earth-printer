@@ -6,7 +6,7 @@
     {
       "check": "3mf_single exists",
       "ok": true,
-      "detail": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-smooth-v2.3mf"
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-4color-smooth-v2.3mf"
     },
     {
       "check": "3mf_single sha256 matches report",
@@ -121,7 +121,7 @@
     {
       "check": "3mf_parts exists",
       "ok": true,
-      "detail": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-smooth-v2-parts.3mf"
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-4color-smooth-v2-parts.3mf"
     },
     {
       "check": "3mf_parts sha256 matches report",

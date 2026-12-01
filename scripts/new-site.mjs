@@ -44,6 +44,14 @@ for (const entry of ['scripts', 'viewer']) {
 for (const file of ['package.json', '.gitignore']) {
   await fs.cp(path.join(ROOT, file), path.join(outDir, file), { force: true });
 }
+// 新站点的 package.json 用自己的 slug，但不丢 geo-relief 工具标识
+{
+  const pkgPath = path.join(outDir, 'package.json');
+  const pkg = JSON.parse(await fs.readFile(pkgPath, 'utf8'));
+  pkg.name = slug;
+  pkg.description = `geo-relief 生成的站点工程：${title}`;
+  await fs.writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+}
 
 const config = {
   $comment: '换电站只改这里 + data/aoi.geojson；dem.tile / imagery.sceneId 留 null 会自动推导。',

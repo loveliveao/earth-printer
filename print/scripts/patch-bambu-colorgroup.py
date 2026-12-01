@@ -15,8 +15,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SUFFIX = os.environ.get("PUSHIHE_SUFFIX", "")
-SRC = ROOT / "out" / f"pushihe-terrain-4color-bwgb{SUFFIX}.3mf"
-DST = ROOT / "out" / f"pushihe-terrain-4color-bwgb-bambu{SUFFIX}.3mf"
+SRC = ROOT / "out" / f"geo-relief-pushihe-4color-bwgb{SUFFIX}.3mf"
+DST = ROOT / "out" / f"geo-relief-pushihe-4color-bwgb-bambu{SUFFIX}.3mf"
 
 MODEL_NS = "http://schemas.microsoft.com/3dmanufacturing/material/2015/02"
 COLORS = ["#1A1A1AFF", "#8A9096FF", "#F2F2F2FF", "#2F76B5FF"]

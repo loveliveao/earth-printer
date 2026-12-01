@@ -3,12 +3,12 @@ from __future__ import annotations
 import hashlib, os, tempfile, zipfile
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
-OUT = Path('/workspace/VibeCoding/pushihe-terrain-smooth-v2-delivery.zip')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
+OUT = Path('/workspace/VibeCoding/geo-relief-smooth-v2-delivery.zip')
 FILES = [
-    'out/pushihe-terrain-4color-smooth-v2.3mf',
-    'out/pushihe-terrain-4color-smooth-v2-parts.3mf',
-    'out/pushihe-terrain-4color-smooth-v2-preview.png',
+    'out/geo-relief-pushihe-4color-smooth-v2.3mf',
+    'out/geo-relief-pushihe-4color-smooth-v2-parts.3mf',
+    'out/geo-relief-pushihe-4color-smooth-v2-preview.png',
     'print/build-report-smooth-v2.json',
     'print/verify-report-smooth-v2.json',
     'print/README-smooth-v2.md',

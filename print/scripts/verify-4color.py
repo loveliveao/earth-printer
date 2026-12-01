@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently verify out/pushihe-terrain-4color.3mf and the per-part STLs."""
+"""Independently verify out/geo-relief-pushihe-4color.3mf and the per-part STLs."""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +19,7 @@ EXPECTED = [("land", 1, "#8A9A5B"), ("water", 2, "#2F6FB3"),
 
 
 def main() -> None:
-    target = ROOT / "out" / "pushihe-terrain-4color.3mf"
+    target = ROOT / "out" / "geo-relief-pushihe-4color.3mf"
     checks: list[dict] = []
 
     def check(name: str, ok: bool, detail="") -> None:

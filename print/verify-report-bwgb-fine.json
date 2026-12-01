@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "file": "out/pushihe-terrain-4color-bwgb-fine.3mf",
+  "file": "out/geo-relief-pushihe-4color-bwgb-fine.3mf",
   "bytes": 7002041,
   "sha256": "1c8da09a5da84b689009f2d41ae02ea81bef4f67151167d84d310bbab20b841d",
   "model_size_mm": [
@@ -413,7 +413,7 @@
     {
       "check": "original four-format products untouched",
       "passed": true,
-      "detail": "['out/pushihe-terrain.3mf', 'out/pushihe-terrain.glb', 'out/pushihe-terrain.obj', 'out/pushihe-terrain.stl']"
+      "detail": "['out/geo-relief-pushihe.3mf', 'out/geo-relief-pushihe.glb', 'out/geo-relief-pushihe.obj', 'out/geo-relief-pushihe.stl']"
     },
     {
       "check": "v1 four-color 3MF untouched",

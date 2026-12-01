@@ -1,5 +1,5 @@
 {
-  "model": "pushihe-terrain-4color-smooth-v2",
+  "model": "geo-relief-pushihe-4color-smooth-v2",
   "version": "smooth-v2",
   "bbox_wsen": [
     124.643,
@@ -279,57 +279,57 @@
     }
   ],
   "3mf_single": {
-    "path": "out/pushihe-terrain-4color-smooth-v2.3mf",
+    "path": "out/geo-relief-pushihe-4color-smooth-v2.3mf",
     "bytes": 4071755,
     "sha256": "10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b"
   },
   "3mf_parts": {
-    "path": "out/pushihe-terrain-4color-smooth-v2-parts.3mf",
+    "path": "out/geo-relief-pushihe-4color-smooth-v2-parts.3mf",
     "bytes": 4070534,
     "sha256": "fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877"
   },
   "protected_before": {
-    "out/pushihe-terrain-4color.3mf": {
+    "out/geo-relief-pushihe-4color.3mf": {
       "bytes": 1818309,
       "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
     },
-    "out/pushihe-terrain.3mf": {
+    "out/geo-relief-pushihe.3mf": {
       "bytes": 6154069,
       "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
     },
-    "out/pushihe-terrain.glb": {
+    "out/geo-relief-pushihe.glb": {
       "bytes": 15154992,
       "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
     },
-    "out/pushihe-terrain.obj": {
+    "out/geo-relief-pushihe.obj": {
       "bytes": 53036200,
       "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
     },
-    "out/pushihe-terrain.stl": {
+    "out/geo-relief-pushihe.stl": {
       "bytes": 26418784,
       "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
     }
   },
-  "preview": "out/pushihe-terrain-4color-smooth-v2-preview.png",
+  "preview": "out/geo-relief-pushihe-4color-smooth-v2-preview.png",
   "preview_bytes": 954101,
   "protected_after": {
-    "out/pushihe-terrain-4color.3mf": {
+    "out/geo-relief-pushihe-4color.3mf": {
       "bytes": 1818309,
       "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
     },
-    "out/pushihe-terrain.3mf": {
+    "out/geo-relief-pushihe.3mf": {
       "bytes": 6154069,
       "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
     },
-    "out/pushihe-terrain.glb": {
+    "out/geo-relief-pushihe.glb": {
       "bytes": 15154992,
       "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
     },
-    "out/pushihe-terrain.obj": {
+    "out/geo-relief-pushihe.obj": {
       "bytes": 53036200,
       "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
     },
-    "out/pushihe-terrain.stl": {
+    "out/geo-relief-pushihe.stl": {
       "bytes": 26418784,
       "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
     }

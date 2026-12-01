@@ -4,15 +4,15 @@ from __future__ import annotations
 import hashlib, zipfile
 from pathlib import Path
 
-ROOT = Path('/workspace/VibeCoding/pushihe-terrain')
-OUT = Path('/workspace/VibeCoding/pushihe-terrain-fine-delivery.zip')
+ROOT = Path('/workspace/VibeCoding/geo-relief')
+OUT = Path('/workspace/VibeCoding/geo-relief-fine-delivery.zip')
 FILES = [
-    'out/pushihe-terrain-4color-bambu-aira-single-fine.3mf',
-    'out/pushihe-terrain-4color-bambu-aira-parts-fine.3mf',
-    'out/pushihe-terrain-4color-bwgb-fine.3mf',
-    'out/pushihe-terrain-4color-bwgb-bambu-fine.3mf',
-    'out/pushihe-terrain-4color-bwgb-fine-preview.png',
-    'out/pushihe-terrain-fine-comparison.png',
+    'out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf',
+    'out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf',
+    'out/geo-relief-pushihe-4color-bwgb-fine.3mf',
+    'out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf',
+    'out/geo-relief-pushihe-4color-bwgb-fine-preview.png',
+    'out/geo-relief-pushihe-fine-comparison.png',
     'out/stl-4color-bwgb-fine/01-terrain-low.stl',
     'out/stl-4color-bwgb-fine/02-terrain-mid.stl',
     'out/stl-4color-bwgb-fine/03-terrain-high.stl',

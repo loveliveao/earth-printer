@@ -1,6 +1,6 @@
 {
   "$comment": "站点配置：换电站只改这里 + data/aoi.geojson，其余脚本不用动。dem.tile 与 imagery.sceneId 留 null 时会按 AOI 自动推导/选景；显式写上则锁定，用于复现历史构建。",
-  "slug": "pushihe-terrain",
+  "slug": "geo-relief-pushihe",
   "title": "辽宁蒲石河抽水蓄能有限公司 · 真实 3D 地形",
   "place": "辽宁省丹东市宽甸满族自治县长甸镇",
   "aoi": {

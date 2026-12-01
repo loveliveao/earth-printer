@@ -7,9 +7,9 @@
 
 ## 复现命令
 ```bash
-cd pushihe-terrain && rm -rf out && node scripts/build-terrain.mjs   # 干净重建
-cd pushihe-terrain && node scripts/verify-outputs.mjs
-cd pushihe-terrain && node verify/independent-check.mjs
+cd geo-relief-pushihe && rm -rf out && node scripts/build-terrain.mjs   # 干净重建
+cd geo-relief-pushihe && node scripts/verify-outputs.mjs
+cd geo-relief-pushihe && node verify/independent-check.mjs
 ```
 
 ## 逐项结论
@@ -22,7 +22,7 @@ cd pushihe-terrain && node verify/independent-check.mjs
 | B3 | palettes GLB 含 COLOR_0 顶点色且值域∈[0,1] | PASS | COLOR_0 值域 [0.06498, 0.901434]，顶点 266233 |
 | C1 | STL 二进制结构：84+50n 字节一致、无 NaN/Inf | PASS | 三角形=528374；期望字节=26418784 实际=26418784；NaN=0；bbox(min)=-75,-7,-64.57 bbox(max)=75,13.52,64.57（mm） |
 | D1 | OBJ v/vt/vn/f 计数一致、面索引在 [1,v] 内、无 NaN | PASS | v=266233 vt=266233 vn=266233 f=528374；索引范围 [1,266233]，越界/坏面=0 NaN=0 |
-| D2 | OBJ 引用 MTL 与贴图文件存在 | PASS | mtllib=pushihe-terrain.mtl(存在=true) map_Kd(MTL内)=textures/pushihe-terrain-satellite.jpg(存在=true) |
+| D2 | OBJ 引用 MTL 与贴图文件存在 | PASS | mtllib=geo-relief-pushihe.mtl(存在=true) map_Kd(MTL内)=textures/geo-relief-pushihe-satellite.jpg(存在=true) |
 | E1 | 3MF 合法 OPC zip（CRC 全过、mimetype stored 首项、四件套齐全） | PASS | entries=4 [mimetype, [Content_Types].xml, _rels/.rels, 3D/3dmodel.model]；CRC全部通过=true；mimetype首项stored=true；缺失=无 |
 | E2 | 3MF 3D/3dmodel.model 可解析（XML 结构、unit、顶点/三角形计数） | PASS | unit=millimeter；vertex=266233 triangle=528374；XML良构=true |
 | F1 | 四格式几何一致：GLB↔STL(×1000) bbox、三角形/顶点数四格式一致 | PASS | 三角形: GLB=528374 STL=528374 3MF=528374 OBJ=528374；顶点: GLB=266233 OBJ=266233 3MF=266233；GLB↔STL bbox 最大偏差=2.98e-6 mm |
@@ -37,13 +37,13 @@ cd pushihe-terrain && node verify/independent-check.mjs
 - 产物：
 | 文件 | 字节 | MiB |
 |---|---|---|
-| out/pushihe-terrain.glb | 15154992 | 14.45 |
-| out/pushihe-terrain-palettes.glb | 18056644 | 17.22 |
-| out/pushihe-terrain.stl | 26418784 | 25.19 |
-| out/pushihe-terrain.obj | 53036200 | 50.58 |
-| out/pushihe-terrain.mtl | 200 | 0.00 |
-| out/pushihe-terrain.3mf | 6154069 | 5.87 |
-| out/textures/pushihe-terrain-satellite.jpg | 293001 | 0.28 |
+| out/geo-relief-pushihe.glb | 15154992 | 14.45 |
+| out/geo-relief-pushihe-palettes.glb | 18056644 | 17.22 |
+| out/geo-relief-pushihe.stl | 26418784 | 25.19 |
+| out/geo-relief-pushihe.obj | 53036200 | 50.58 |
+| out/geo-relief-pushihe.mtl | 200 | 0.00 |
+| out/geo-relief-pushihe.3mf | 6154069 | 5.87 |
+| out/textures/geo-relief-pushihe-satellite.jpg | 293001 | 0.28 |
 | out/terrain-manifest.json | 5094 | 0.00 |
 
 ## 2) 四格式结构

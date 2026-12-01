@@ -73,7 +73,7 @@ def sha256(path: Path) -> str:
 
 
 def protected_hashes() -> dict:
-    paths = [ROOT / "out" / "pushihe-terrain-4color.3mf"]
+    paths = [ROOT / "out" / "geo-relief-pushihe-4color.3mf"]
     baseline = {}
     for line in (DATA / "original-out.sha256").read_text().splitlines():
         digest, name = line.split(None, 1)
@@ -526,7 +526,7 @@ def render_preview(out_path: Path, terrain_obj, buildings_obj, roads_obj, dem,
     ]
     ax2.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, -0.11),
                fontsize=9, frameon=False)
-    fig.suptitle("pushihe-terrain-4color-smooth-v2.3mf — 单网格 / 每三角颜色 / 4 色", fontsize=14)
+    fig.suptitle("geo-relief-pushihe-4color-smooth-v2.3mf — 单网格 / 每三角颜色 / 4 色", fontsize=14)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
@@ -610,13 +610,13 @@ def main():
                  f"{(256.0 - width_mm) / 2:.4f} {(256.0 - depth_mm) / 2:.4f} 0")
 
     OUT.mkdir(exist_ok=True)
-    single_path = OUT / f"pushihe-terrain-4color{suffix}.3mf"
-    parts_path = OUT / f"pushihe-terrain-4color{suffix}-parts.3mf"
+    single_path = OUT / f"geo-relief-pushihe-4color{suffix}.3mf"
+    parts_path = OUT / f"geo-relief-pushihe-4color{suffix}-parts.3mf"
     write_3mf(single_path, [("Pushihe_Terrain_4Color", all_obj)],
-              f"pushihe-terrain-4color{suffix}", transform)
+              f"geo-relief-pushihe-4color{suffix}", transform)
     write_3mf(parts_path, [("Terrain", terrain_obj), ("Buildings", buildings_obj),
                            ("Roads", roads_obj)],
-              f"pushihe-terrain-4color{suffix}-parts", transform)
+              f"geo-relief-pushihe-4color{suffix}-parts", transform)
 
     parts_report = [stat_obj("Terrain", terrain_obj),
                     stat_obj("Buildings", buildings_obj),
@@ -644,7 +644,7 @@ def main():
                   "expected_lower_z_mm": round(base_mm + (levels[2] - info["min_elev_m"]) * info["mm_per_m_vertical"], 4)}
 
     report = {
-        "model": f"pushihe-terrain-4color{suffix}",
+        "model": f"geo-relief-pushihe-4color{suffix}",
         "version": "smooth-v2",
         "bbox_wsen": list(CORE),
         "bbox_area_km2": round(ground_w * ground_h / 1e6, 3),
@@ -668,7 +668,7 @@ def main():
                       "bytes": parts_path.stat().st_size, "sha256": sha256(parts_path)},
         "protected_before": protected_hashes(),
     }
-    preview_path = OUT / f"pushihe-terrain-4color{suffix}-preview.png"
+    preview_path = OUT / f"geo-relief-pushihe-4color{suffix}-preview.png"
     render_preview(preview_path, terrain_obj, buildings_obj, roads_obj, dem,
                    smooth_dem, water_id, width_mm, depth_mm, base_mm, bbox,
                    band_stats, water_report)

@@ -9,14 +9,14 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGET = ROOT.parent / "pushihe-terrain-delivery.zip"
-ROOT_FILES = [".gitignore", "README.md", "PUSHIHE_3D_Terrain.html",
+TARGET = ROOT.parent / "geo-relief-pushihe-delivery.zip"
+ROOT_FILES = [".gitignore", "README.md", "geo-relief-pushihe-3d.html",
               "package.json", "package-lock.json"]
 ROOT_DIRS = ["data", "docs", "out", "render", "scripts", "viewer", "verify",
              "research", "print"]
 REQUIRED = {
-    "README.md", "PUSHIHE_3D_Terrain.html", "docs/feasibility-report.md",
-    "out/pushihe-terrain-4color.3mf", "out/pushihe-terrain-4color-preview.png",
+    "README.md", "geo-relief-pushihe-3d.html", "docs/feasibility-report.md",
+    "out/geo-relief-pushihe-4color.3mf", "out/geo-relief-pushihe-4color-preview.png",
     "out/stl-4color/01-terrain.stl", "out/stl-4color/02-water.stl",
     "out/stl-4color/03-buildings.stl", "out/stl-4color/04-roads.stl",
     "print/README.md", "print/verify-report.md", "print/verify-report.json",
@@ -60,13 +60,13 @@ def main() -> None:
     if forbidden:
         raise RuntimeError(f"excluded files selected: {forbidden[:10]}")
 
-    if TARGET.resolve() != ROOT.parent.resolve() / "pushihe-terrain-delivery.zip":
+    if TARGET.resolve() != ROOT.parent.resolve() / "geo-relief-pushihe-delivery.zip":
         raise RuntimeError(f"unexpected target: {TARGET.resolve()}")
     temporary = TARGET.with_suffix(".zip.tmp")
     with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED,
                          compresslevel=6) as z:
         for path in files:
-            z.write(path, "pushihe-terrain/" + path.relative_to(ROOT).as_posix())
+            z.write(path, "geo-relief-pushihe/" + path.relative_to(ROOT).as_posix())
     with zipfile.ZipFile(temporary) as z:
         bad = z.testzip()
         if bad:

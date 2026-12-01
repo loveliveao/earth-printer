@@ -12,13 +12,13 @@
 
 | 文件 | 用途 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| `pushihe-terrain-4color-bambu-aira-single-fine.3mf` | **Bambu Studio 优先**：单顶层对象、每三角四色 | 7,169,984 B | `1bb3b832dee44c0357248f7e7bc179280cecdc6ea13514989be86b30004ab11d` |
-| `pushihe-terrain-4color-bambu-aira-parts-fine.3mf` | 备选：Terrain / Water / Buildings / Roads 4 个顶层对象 | 7,166,205 B | `41677d0b6ee48a8f636837d9f85e1c9016bb049eb936d4a7a6ca30432395d757` |
-| `pushihe-terrain-4color-bwgb-fine.3mf` | 六 part + `model_settings` 原始结构，供检查或非 Bambu 切片器 | 7,002,041 B | `1c8da09a5da84b689009f2d41ae02ea81bef4f67151167d84d310bbab20b841d` |
-| `pushihe-terrain-4color-bwgb-bambu-fine.3mf` | 六 part + `m:colorgroup` 中间文件 | 7,007,298 B | `d9db467a81c3fbf3c618c278792f957eaedfe67f9d0577b8bebab41e15679183` |
+| `geo-relief-pushihe-4color-bambu-aira-single-fine.3mf` | **Bambu Studio 优先**：单顶层对象、每三角四色 | 7,169,984 B | `1bb3b832dee44c0357248f7e7bc179280cecdc6ea13514989be86b30004ab11d` |
+| `geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf` | 备选：Terrain / Water / Buildings / Roads 4 个顶层对象 | 7,166,205 B | `41677d0b6ee48a8f636837d9f85e1c9016bb049eb936d4a7a6ca30432395d757` |
+| `geo-relief-pushihe-4color-bwgb-fine.3mf` | 六 part + `model_settings` 原始结构，供检查或非 Bambu 切片器 | 7,002,041 B | `1c8da09a5da84b689009f2d41ae02ea81bef4f67151167d84d310bbab20b841d` |
+| `geo-relief-pushihe-4color-bwgb-bambu-fine.3mf` | 六 part + `m:colorgroup` 中间文件 | 7,007,298 B | `d9db467a81c3fbf3c618c278792f957eaedfe67f9d0577b8bebab41e15679183` |
 | `stl-4color-bwgb-fine/` | 每色独立 STL（6 个，仅检查/单独切片） | — | — |
-| `pushihe-terrain-4color-bwgb-fine-preview.png` | 精细版预览 | 922 KB | — |
-| `pushihe-terrain-fine-comparison.png` | 修改前/后预览对照（200×187 vs 400×373） | — | — |
+| `geo-relief-pushihe-4color-bwgb-fine-preview.png` | 精细版预览 | 922 KB | — |
+| `geo-relief-pushihe-fine-comparison.png` | 修改前/后预览对照（200×187 vs 400×373） | — | — |
 
 ## Bambu Studio 导入
 

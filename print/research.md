@@ -76,7 +76,7 @@
 本机 `/usr/bin/python3` 无 pip/ensurepip/venv。做法（全部落在 `print/research/_env/`，不污染系统）：
 
 ```bash
-cd pushihe-terrain/print/research/_env
+cd geo-relief-pushihe/print/research/_env
 curl -fsSL https://bootstrap.pypa.io/get-pip.py -o get-pip.py
 python3 get-pip.py --target py                     # 得到 pip 26.x 于 _env/py
 python3 -m pip install --target site satprint==0.5.2
@@ -157,7 +157,7 @@ PYTHONPATH=_env/mtm-site python3 -c "import rasterio,laspy; print(rasterio.__ver
 
 ---
 
-## 7. 附件清单（均在 `pushihe-terrain/print/research/`）
+## 7. 附件清单（均在 `geo-relief-pushihe/print/research/`）
 
 **satprint 实测样例 `satprint-sample/`**
 - `pushihe-upper-4color.3mf` (3.49MB) —— **蒲石河上库四色 3MF**（land/water/roads/border，槽 1/2/3/1），watertight

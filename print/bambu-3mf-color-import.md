@@ -1,6 +1,6 @@
 # Bambu Studio 第三方 3MF 颜色导入：排障记录与可复用规范
 
-> **状态（2026-12-01）**：用户已在 Bambu Studio 中实际导入 `out/pushihe-terrain-4color-bambu-aira-single.3mf`，确认黑/灰/白/蓝四色正常显示。本文件把从“导入无颜色”到最终成功的根因、操作步骤和可复用检查清单固定下来，供后续生成类似 3MF 时直接套用。
+> **状态（2026-12-01）**：用户已在 Bambu Studio 中实际导入 `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`，确认黑/灰/白/蓝四色正常显示。本文件把从“导入无颜色”到最终成功的根因、操作步骤和可复用检查清单固定下来，供后续生成类似 3MF 时直接套用。
 >
 > 本文件是 [README-bambu-aira.md](README-bambu-aira.md) 的“复盘 + 规范”版；后者保留为本次修复包的原始交付说明。
 
@@ -18,7 +18,7 @@ Bambu Studio 对**第三方 3MF** 的颜色导入，不是“只要 XML 里有�
 
 ### 1.1 旧 satprint 四色文件：有 part 和 `model_settings.config`，但 Bambu 不显色
 
-旧文件：`out/pushihe-terrain-4color.3mf`
+旧文件：`out/geo-relief-pushihe-4color.3mf`
 
 - 4 个顶层对象 `land / water / buildings / roads`，颜色写在 `basematerials`；
 - 另有 `Metadata/model_settings.config`，记录 Bambu 的 part → extruder 1/2/3/4 映射；
@@ -29,7 +29,7 @@ Bambu Studio 对**第三方 3MF** 的颜色导入，不是“只要 XML 里有�
 
 ### 1.2 第一次补丁：加了 `m:colorgroup`，仍然没有颜色
 
-补丁文件：`out/pushihe-terrain-4color-bwgb-bambu.3mf`
+补丁文件：`out/geo-relief-pushihe-4color-bwgb-bambu.3mf`
 
 - 已有 `xmlns:m`、`m:colorgroup id=9`、6 个 part 的 `pid=9` 和逐三角 `p1`；
 - 但顶层仍是**父 assembly object id=8**，通过 `<components>` 引用 6 个子对象；
@@ -43,7 +43,7 @@ Bambu 的标准 3MF 颜色路径只遍历 model 顶层对象里的 `is_model_par
 
 ## 2. 最终可用结构（Aira 同款）
 
-成功文件：`out/pushihe-terrain-4color-bambu-aira-single.3mf`
+成功文件：`out/geo-relief-pushihe-4color-bambu-aira-single.3mf`
 
 ZIP 只保留 3 个标准条目：
 
@@ -111,7 +111,7 @@ _rels/.rels
 
 ## 4. 操作步骤（下次直接照做）
 
-1. 打开 Bambu Studio，**File → Open** 选择 `out/pushihe-terrain-4color-bambu-aira-single.3mf`（或把文件拖进打印板）。
+1. 打开 Bambu Studio，**File → Open** 选择 `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`（或把文件拖进打印板）。
 2. 若弹出 **“Standard 3mf Import color”**：
    - Quick set 选 **Append**；
    - 检查 Matching 表：黑/灰/白/蓝分别映射到 4 个不同耗材；
@@ -119,23 +119,23 @@ _rels/.rels
 3. 若没有弹窗：
    - 先确认 Bambu Studio 版本支持标准 3MF 颜色导入；
    - 用 `out/bambu-four-color-test.3mf` 做对照：四个 10 mm 小方块能显四色，说明流程正常，问题在大文件结构；小方块也不显色，说明是版本/操作/耗材配置问题；
-   - 必要时改用备选 `out/pushihe-terrain-4color-bambu-aira-parts.3mf`（4 个顶层对象）。
+   - 必要时改用备选 `out/geo-relief-pushihe-4color-bambu-aira-parts.3mf`（4 个顶层对象）。
 4. 导入后在对象列表确认对象/颜色，切片预览确认四色分布，再切片打印。
 
 ## 5. 本项目里的文件选择
 
 | 文件 | 结构 | 颜色语义 | 何时用 |
 | --- | --- | --- | --- |
-| `out/pushihe-terrain-4color.3mf` | satprint 原结构，4 个 part + `model_settings.config` | 山体 #8A9A5B、水 #2F6FB3、建筑 #E8E8E8、道路 #4A4A4A | 支持 Bambu 原生工程或 Orca 的 part 导入时；Bambu 第三方导入可能不显色 |
-| `out/pushihe-terrain-4color-bambu-aira-single.3mf` | 1 个顶层 Terrain object，每三角四色 | 黑=低地形/道路，灰=中地形，白=高地形/建筑，蓝=水 | **Bambu Studio 优先用这个**；2026-12-01 已实机确认 |
-| `out/pushihe-terrain-4color-bambu-aira-parts.3mf` | 4 个顶层对象 Terrain/Water/Buildings/Roads | 同上 | single 版不显色时的备选；需要按对象单独选中时用 |
+| `out/geo-relief-pushihe-4color.3mf` | satprint 原结构，4 个 part + `model_settings.config` | 山体 #8A9A5B、水 #2F6FB3、建筑 #E8E8E8、道路 #4A4A4A | 支持 Bambu 原生工程或 Orca 的 part 导入时；Bambu 第三方导入可能不显色 |
+| `out/geo-relief-pushihe-4color-bambu-aira-single.3mf` | 1 个顶层 Terrain object，每三角四色 | 黑=低地形/道路，灰=中地形，白=高地形/建筑，蓝=水 | **Bambu Studio 优先用这个**；2026-12-01 已实机确认 |
+| `out/geo-relief-pushihe-4color-bambu-aira-parts.3mf` | 4 个顶层对象 Terrain/Water/Buildings/Roads | 同上 | single 版不显色时的备选；需要按对象单独选中时用 |
 | `out/bambu-four-color-test.3mf` | 4 个 10 mm 立方体 | 黑/灰/白/蓝 | 排除环境/版本问题 |
 
 > 注意：Aira 风格把地形按高程分为低/中/高三色，建筑并入白色、道路并入黑色；如果要把“建筑/道路”作为独立颜色，优先用 satprint 原结构文件，或在 Bambu 里按对象/耗材重新指定。两种方案不要混为一谈。
 
 ## 6. 生成、校验与打包命令
 
-在 `pushihe-terrain/` 根目录：
+在 `geo-relief-pushihe/` 根目录：
 
 ```bash
 # 生成 Aira 同款 single/parts 两个变体（纯 Python 标准库）

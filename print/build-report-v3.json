@@ -1,0 +1,306 @@
+{
+  "model": "geo-relief-pushihe-4color-v3",
+  "version": "v3",
+  "bbox_wsen": [
+    124.643,
+    40.383,
+    124.712,
+    40.432
+  ],
+  "bbox_area_km2": 31.832,
+  "dem": {
+    "rows": 373,
+    "cols": 400,
+    "dem_min_m": 30.0,
+    "dem_max_m": 706.8926391601562,
+    "source_file": "data/dem/dem.f32",
+    "source_bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "resampling": "bilinear, row 0 = north"
+  },
+  "print": {
+    "width_mm": 150.0,
+    "depth_mm": 139.89264887072463,
+    "base_mm": 7.0,
+    "relief_mm": 24.3310604095459,
+    "height_mm": 31.3310604095459,
+    "min_elev_m": 30.0,
+    "max_elev_m": 706.8926391601562,
+    "plan_scale": "1:38,948",
+    "exaggeration": 1.4,
+    "rows": 373,
+    "cols": 400
+  },
+  "thresholds_m": {
+    "low_max": 100.0,
+    "high_min": 450.0
+  },
+  "palette": [
+    {
+      "slot": 1,
+      "name": "Terrain_Low",
+      "color": "#1A1A1A",
+      "role": "black <100 m"
+    },
+    {
+      "slot": 2,
+      "name": "Terrain_Mid",
+      "color": "#4E545A",
+      "role": "dark grey 100-450 m + shore"
+    },
+    {
+      "slot": 3,
+      "name": "Terrain_High",
+      "color": "#C9CDD1",
+      "role": "light grey >=450 m"
+    },
+    {
+      "slot": 4,
+      "name": "Water",
+      "color": "#2F76B5",
+      "role": "blue"
+    }
+  ],
+  "band_stats": [
+    {
+      "color_index": 0,
+      "color": "#1A1A1A",
+      "label": "black <100 m",
+      "top_triangles": 49035,
+      "fraction_percent": 16.5181
+    },
+    {
+      "color_index": 1,
+      "color": "#4E545A",
+      "label": "dark grey 100-450 m + shore",
+      "top_triangles": 197555,
+      "fraction_percent": 66.5491
+    },
+    {
+      "color_index": 2,
+      "color": "#C9CDD1",
+      "label": "light grey >=450 m",
+      "top_triangles": 31936,
+      "fraction_percent": 10.7581
+    },
+    {
+      "color_index": 3,
+      "color": "#2F76B5",
+      "label": "blue",
+      "top_triangles": 18330,
+      "fraction_percent": 6.1747
+    }
+  ],
+  "water": {
+    "upper": {
+      "level_m": 382.0,
+      "vertices": 1592,
+      "ndwi_threshold": 0.1,
+      "clean": {
+        "pixels_before": 1591,
+        "pixels_after": 1592,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 0.446
+    },
+    "lower": {
+      "level_m": 59.0,
+      "vertices": 8117,
+      "clean": {
+        "pixels_before": 8091,
+        "pixels_after": 8117,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 2.276
+    }
+  },
+  "water_flatness": {
+    "water_triangle_count": 18330,
+    "water_vertex_z_min_mm": 8.0424,
+    "water_vertex_z_max_mm": 19.6527,
+    "expected_upper_z_mm": 19.6527,
+    "expected_lower_z_mm": 8.0424
+  },
+  "structures": [
+    {
+      "source_id": "way/672450878",
+      "name": "下游坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 34.04,
+      "ground_max_m": 40.1,
+      "crest_m": 52.1,
+      "crest_basis": "local ground max 40.1 m + 12 m (no water within 500 m)",
+      "nearest_water_distance_m": 1593.1,
+      "z_bottom_mm": 6.845,
+      "z_top_mm": 7.794,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/672451672",
+      "name": "下水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 59.22,
+      "ground_max_m": 90.44,
+      "crest_m": 70.1,
+      "crest_basis": "authoritative print_crest_m override 70.1 m",
+      "nearest_water_distance_m": 0.0,
+      "z_bottom_mm": 7.75,
+      "z_top_mm": 8.441,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/956430432",
+      "name": "上水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 388.74,
+      "ground_max_m": 397.18,
+      "crest_m": 394.0,
+      "crest_basis": "near water 上水库 min 382.0 m + 12 m",
+      "nearest_water_distance_m": 9.0,
+      "z_bottom_mm": 19.595,
+      "z_top_mm": 20.084,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    }
+  ],
+  "roads": "removed by request",
+  "road_lines": 0,
+  "road_solids": 0,
+  "water_edge": {
+    "buffer_cells": 1
+  },
+  "objects_single": {
+    "name": "Pushihe_Terrain_4Color",
+    "vertices": 150771,
+    "triangles": 301526,
+    "colors": {
+      "black <100 m": 53661,
+      "dark grey 100-450 m + shore": 197555,
+      "light grey >=450 m": 31980,
+      "blue": 18330
+    },
+    "bounds_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bounds_max_mm": [
+      150.0,
+      139.8927,
+      31.3311
+    ]
+  },
+  "objects_parts": [
+    {
+      "name": "Terrain",
+      "vertices": 150743,
+      "triangles": 301482,
+      "colors": {
+        "black <100 m": 53661,
+        "dark grey 100-450 m + shore": 197555,
+        "light grey >=450 m": 31936,
+        "blue": 18330
+      },
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        139.8927,
+        31.3311
+      ]
+    },
+    {
+      "name": "Dams",
+      "vertices": 28,
+      "triangles": 44,
+      "colors": {
+        "black <100 m": 0,
+        "dark grey 100-450 m + shore": 0,
+        "light grey >=450 m": 44,
+        "blue": 0
+      },
+      "bounds_min_mm": [
+        16.4236,
+        13.9879,
+        6.8453
+      ],
+      "bounds_max_mm": [
+        134.1826,
+        112.5801,
+        20.0841
+      ]
+    }
+  ],
+  "3mf_single": {
+    "path": "out/geo-relief-pushihe-4color-v3.3mf",
+    "bytes": 3605662,
+    "sha256": "e759bdef52ddaa7a45ecaa3cdfed4b74fcd6a6bfc5b9a65cec2c1b4f4833e33e"
+  },
+  "3mf_parts": {
+    "path": "out/geo-relief-pushihe-4color-v3-parts.3mf",
+    "bytes": 3605720,
+    "sha256": "e60f3de3f8f759a09d8b58da8856fdf7a4f406bb8b23107645f670ea24b702d9"
+  },
+  "protected_before": {
+    "out/geo-relief-pushihe-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/geo-relief-pushihe.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/geo-relief-pushihe.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/geo-relief-pushihe.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/geo-relief-pushihe.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "preview": "out/geo-relief-pushihe-4color-v3-preview.png",
+  "preview_bytes": 822586,
+  "protected_after": {
+    "out/geo-relief-pushihe-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/geo-relief-pushihe.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/geo-relief-pushihe.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/geo-relief-pushihe.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/geo-relief-pushihe.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "protected_unchanged": true,
+  "elapsed_s": 18.5
+}

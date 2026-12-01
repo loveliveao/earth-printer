@@ -216,7 +216,7 @@ async function main() {
   console.log('== qa-reviewer 独立验证 ' + new Date().toISOString() + ' ==');
   console.log('ROOT=' + ROOT + ' NODE=' + process.version + ' CHROME=' + CHROME);
 
-  const expected = ['pushihe-terrain.glb', 'pushihe-terrain-palettes.glb', 'pushihe-terrain.stl', 'pushihe-terrain.obj', 'pushihe-terrain.mtl', 'pushihe-terrain.3mf', 'textures/pushihe-terrain-satellite.jpg', 'terrain-manifest.json'];
+  const expected = ['geo-relief-pushihe.glb', 'geo-relief-pushihe-palettes.glb', 'geo-relief-pushihe.stl', 'geo-relief-pushihe.obj', 'geo-relief-pushihe.mtl', 'geo-relief-pushihe.3mf', 'textures/geo-relief-pushihe-satellite.jpg', 'terrain-manifest.json'];
   let allPresent = fs.existsSync(OUT);
   const inventory = {};
   for (const f of expected) {
@@ -246,7 +246,7 @@ async function main() {
     hashMismatch.length === 0 ? ('7 个文件逐一校验 bytes+sha256 全部一致') : ('不一致文件: ' + hashMismatch.join(', ')),
     { hashMismatch });
 
-  const glbBuf = await fsp.readFile(path.join(OUT, 'pushihe-terrain.glb'));
+  const glbBuf = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe.glb'));
   const glb = parseGLB(glbBuf);
   const prim = glb.gltf.meshes[0].primitives[0];
   const posAcc = readAccessor(glb.gltf, glb.bin, prim.attributes.POSITION);
@@ -267,7 +267,7 @@ async function main() {
     'images=' + images.length + ' mime=' + (images[0] && images[0].mimeType) + ' bufferView字节=' + (images[0] && glb.gltf.bufferViews[images[0].bufferView].byteLength),
     { images: images.map((i) => i.mimeType) });
 
-  const palBuf = await fsp.readFile(path.join(OUT, 'pushihe-terrain-palettes.glb'));
+  const palBuf = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe-palettes.glb'));
   const pal = parseGLB(palBuf);
   const palPrim = pal.gltf.meshes[0].primitives[0];
   const hasColor0 = palPrim.attributes.COLOR_0 !== undefined;
@@ -282,14 +282,14 @@ async function main() {
     hasColor0 ? ('COLOR_0 值域 [' + r6(colorRange[0]) + ', ' + r6(colorRange[1]) + ']，顶点 ' + readAccessor(pal.gltf, pal.bin, palPrim.attributes.COLOR_0).a.count) : '缺少 COLOR_0',
     { colorRange });
 
-  const stlBuf = await fsp.readFile(path.join(OUT, 'pushihe-terrain.stl'));
+  const stlBuf = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe.stl'));
   const stl = parseSTL(stlBuf);
   const stlOk = stl.actualBytes === stl.expectBytes && stl.nan === 0;
   record('C1', 'STL 二进制结构：84+50n 字节一致、无 NaN/Inf', stlOk ? 'PASS' : 'FAIL',
     '三角形=' + stl.tri + '；期望字节=' + stl.expectBytes + ' 实际=' + stl.actualBytes + '；NaN=' + stl.nan + '；bbox(min)=' + stl.min.map((v) => fmt(v, 2)) + ' bbox(max)=' + stl.max.map((v) => fmt(v, 2)) + '（mm）',
     { tri: stl.tri, header: stl.header, min: stl.min, max: stl.max, nan: stl.nan });
 
-  const objText = await fsp.readFile(path.join(OUT, 'pushihe-terrain.obj'), 'utf8');
+  const objText = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe.obj'), 'utf8');
   const obj = parseOBJ(objText);
   const objOk = obj.badFace === 0 && obj.maxIdx <= obj.v && obj.nan === 0 && !!obj.mtllib;
   const mtlExists = obj.mtllib ? fs.existsSync(path.join(OUT, obj.mtllib)) : false;
@@ -307,7 +307,7 @@ async function main() {
     'mtllib=' + obj.mtllib + '(存在=' + mtlExists + ') map_Kd(MTL内)=' + mtlMapKd + '(存在=' + texExists + ')',
     { mtlExists, mtlMapKd, texExists });
 
-  const tmfBuf = await fsp.readFile(path.join(OUT, 'pushihe-terrain.3mf'));
+  const tmfBuf = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe.3mf'));
   const zip = parseZip(tmfBuf);
   const names = zip.entries.map((e) => e.name);
   const crcAllOk = zip.entries.every((e) => e.crcOk);
@@ -519,9 +519,9 @@ async function main() {
   md.push('- 环境：Node ' + env.node + ' · Chromium ' + env.chrome + ' · ' + env.platform + '\n');
   md.push('## 复现命令');
   md.push(FENCE + 'bash');
-  md.push('cd pushihe-terrain && rm -rf out && node scripts/build-terrain.mjs   # 干净重建');
-  md.push('cd pushihe-terrain && node scripts/verify-outputs.mjs');
-  md.push('cd pushihe-terrain && node verify/independent-check.mjs');
+  md.push('cd geo-relief-pushihe && rm -rf out && node scripts/build-terrain.mjs   # 干净重建');
+  md.push('cd geo-relief-pushihe && node scripts/verify-outputs.mjs');
+  md.push('cd geo-relief-pushihe && node verify/independent-check.mjs');
   md.push(FENCE + '\n');
   md.push('## 逐项结论');
   md.push('| # | 检查项 | 结果 | 证据 |');

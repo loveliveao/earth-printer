@@ -1,7 +1,7 @@
 {
-  "source": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-bwgb-bambu-fine.3mf",
+  "source": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-4color-bwgb-bambu-fine.3mf",
   "files": {
-    "pushihe-terrain-4color-bambu-aira-parts-fine.3mf": {
+    "geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf": {
       "bytes": 7166205,
       "sha256": "41677d0b6ee48a8f636837d9f85e1c9016bb049eb936d4a7a6ca30432395d757",
       "zip_entries": [
@@ -87,7 +87,7 @@
       },
       "total_triangles": 694052
     },
-    "pushihe-terrain-4color-bambu-aira-single-fine.3mf": {
+    "geo-relief-pushihe-4color-bambu-aira-single-fine.3mf": {
       "bytes": 7169984,
       "sha256": "1bb3b832dee44c0357248f7e7bc179280cecdc6ea13514989be86b30004ab11d",
       "zip_entries": [

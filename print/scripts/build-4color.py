@@ -214,12 +214,12 @@ def main() -> None:
         "Structures/roads: OpenStreetMap / OpenFreeMap. Footprints and heights exaggerated for "
         "print visibility; not a surveyed product. Built with satprint 0.5.2 (BSD-3-Clause)."
     )
-    target = OUT / "pushihe-terrain-4color.3mf"
-    target.write_bytes(write_3mf(parts, name="pushihe-terrain-4color", attribution=attribution,
+    target = OUT / "geo-relief-pushihe-4color.3mf"
+    target.write_bytes(write_3mf(parts, name="geo-relief-pushihe-4color", attribution=attribution,
                                  plate_center=plate_center(PLATE)))
     report["3mf"] = str(target.relative_to(ROOT))
     report["3mf_bytes"] = target.stat().st_size
-    preview_path = OUT / "pushihe-terrain-4color-preview.png"
+    preview_path = OUT / "geo-relief-pushihe-4color-preview.png"
     from preview import render_preview
     render_preview(parts, relief, mask, width_mm, depth_mm, base_mm, bbox, preview_path)
     report["preview"] = str(preview_path.relative_to(ROOT))

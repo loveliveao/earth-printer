@@ -1,6 +1,6 @@
 import zipfile, xml.etree.ElementTree as ET
 from pathlib import Path
-p=Path('/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-bwgb-bambu.3mf')
+p=Path('/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-4color-bwgb-bambu.3mf')
 NS={'c':'http://schemas.microsoft.com/3dmanufacturing/core/2015/02','m':'http://schemas.microsoft.com/3dmanufacturing/material/2015/02'}
 with zipfile.ZipFile(p) as z:
     print(z.namelist())

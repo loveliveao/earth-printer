@@ -93,7 +93,7 @@ def render_preview(parts, relief, mask, width_mm, depth_mm, base_mm, bbox, out_p
                for i, name in enumerate(("land", "water", "buildings", "roads"))]
     ax2.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, -0.10),
                fontsize=10, frameon=False)
-    fig.suptitle("out/pushihe-terrain-4color.3mf — 4 个独立 part / 4 个 AMS 槽位", fontsize=14)
+    fig.suptitle("out/geo-relief-pushihe-4color.3mf — 4 个独立 part / 4 个 AMS 槽位", fontsize=14)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)

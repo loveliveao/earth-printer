@@ -53,7 +53,7 @@ async function main() {
   const out = {};
   const manifest = JSON.parse(await fsp.readFile(path.join(OUT, 'terrain-manifest.json'), 'utf8'));
   const g = manifest.georeference;
-  const glbBuf = await fsp.readFile(path.join(OUT, 'pushihe-terrain.glb'));
+  const glbBuf = await fsp.readFile(path.join(OUT, 'geo-relief-pushihe.glb'));
   const glb = parseGLB(glbBuf);
   const prim = glb.gltf.meshes[0].primitives[0];
   const pos = readAcc(glb.gltf, glb.bin, prim.attributes.POSITION);
@@ -78,7 +78,7 @@ async function main() {
   out.elevation = { min: fmt(hi > 0 ? lo : NaN, 2), max: fmt(hi, 2), maxAt: ll(hiK), minAt: ll(loK), modelBounds: g.boundsWgs84 };
 
   // satellite texture realness: global stats + water vs land sampling
-  const satPath = path.join(OUT, 'textures/pushihe-terrain-satellite.jpg');
+  const satPath = path.join(OUT, 'textures/geo-relief-pushihe-satellite.jpg');
   const satMeta = await sharp(satPath).metadata();
   const satRaw = await sharp(satPath).raw().toBuffer({ resolveWithObject: true });
   const W = g.boundsWgs84[0], S = g.boundsWgs84[1], E = g.boundsWgs84[2], N = g.boundsWgs84[3];
@@ -91,7 +91,7 @@ async function main() {
   let gs = 0, gs2 = 0; const gn = satRaw.info.width * satRaw.info.height; for (let i = 0; i < gn; i++) { const o = i * satRaw.info.channels; const l = 0.2126 * satRaw.data[o] + 0.7152 * satRaw.data[o + 1] + 0.0722 * satRaw.data[o + 2]; gs += l; gs2 += l * l; }
   const gm = gs / gn;
   out.satellite = {
-    file: 'out/textures/pushihe-terrain-satellite.jpg', width: satMeta.width, height: satMeta.height, format: satMeta.format,
+    file: 'out/textures/geo-relief-pushihe-satellite.jpg', width: satMeta.width, height: satMeta.height, format: satMeta.format,
     globalLumaMean: r6(gm), globalLumaStd: r6(Math.sqrt(Math.max(0, gs2 / gn - gm * gm))),
     "upperReservoir@124.69972,40.4205": patch(124.69972, 40.4205),
     "lowerReservoir@124.65255,40.40454": patch(124.65255, 40.40454),
