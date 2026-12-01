@@ -89,6 +89,26 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 详细规则、可调参数、已知边界与验收清单见 [docs/reuse-guide.md](docs/reuse-guide.md)。
 蒲石河本身不受影响：`site.config.json` 已锁定 `dem.tile` 与 `imagery.sceneId`，重建结果与历史一致（`verify:determinism` 可证）。
 
+## 2.2 Web 交互平台（`web/` + `server/`）
+
+已落地全开放数据的交互式 Web 平台（React + Vite + MapLibre GL + Three.js 前端 + FastAPI / Python 几何切面后端），支持全球任意框选（1:1、4:3、圆形、正六边形）、地名搜索、实时 3D 预览调色与等高线、一键导出 Bambu 多色 `.3mf` / `.stl` / `.glb`。
+
+```bash
+# 1. 构建前端静态资源（首次或改前端后执行）
+cd geo-relief/web && npm install && npm run build
+
+# 2. 启动后端服务（默认监听 0.0.0.0:8765，自动托管 web/dist）
+cd /workspace/VibeCoding/geo-relief
+bash server/run.sh
+# 浏览器访问 http://127.0.0.1:8765（开发模式可另起 cd web && npm run dev 访问 5173）
+
+# 3. 运行后端离线 API 集成测试
+PYTHONPATH=server:server/.deps:print/.deps:print/research/_env/site python3 server/tests/test_api.py
+```
+
+- **核心接口**：`GET /api/health`、`GET /api/geocode`、`POST /api/preview`（HTTP Range 读取 Copernicus GLO-30 COG + OSM/Sentinel-2 NDWI 水体，本地缓存于 `server/.cache/`）、`POST /api/export`（异步任务池限并发 2，含 Marching-Triangles 等值线平滑切面与严格 2-流形检查）。
+- **拓竹导入**：下载 `.3mf` 后直接拖入或打开 Bambu Studio，在弹窗点击 **Append** 即可保留多色槽位。
+
 导出与打印：
 
 - 交付产物已在 `out/`，无需再导出；重新构建即可刷新。
@@ -345,7 +365,9 @@ geo-relief-pushihe/
   viewer/                 index.html + src/main.js + bundle.js（three.js）+ data/
   render/                 6 张 1600×1000 预览 PNG
   out/                    四格式模型 + 贴图 + terrain-manifest.json（.gitignore 已排除）
-  docs/                   feasibility-report.md（可行性报告）、next-steps.md（后续增强）、project-handoff.md（项目沉淀/交接）
+  docs/                   feasibility-report.md（可行性报告）、next-steps.md（后续增强）、project-handoff.md（项目沉淀/交接）、webapp-blueprint.md（Web 化蓝图）
+  server/                 FastAPI 后端（app.py / engine.py / data_fetcher.py / cog_reader.mjs / run.sh / tests/）
+  web/                    GeoRelief React + Vite + MapLibre GL + Three.js 前端交互工作台
   print/                  四色打印管线、README.md、README-bambu-aira.md、bambu-3mf-color-import.md（Bambu 排障）
   research/               aira-teardown.md（Aira 拆解）、references.md（参考链接）、_raw/（调研取证）
   verify/                 独立验证报告 report.md / review-t5.md 及机器可读结果

@@ -1,0 +1,719 @@
+#!/usr/bin/env python3
+"""End-to-end API tests for the geo-relief backend.
+
+Network fetchers are mocked with deterministic synthetic data so the tests run
+offline, while ``engine.py`` executes for real (mesh build + export bytes).
+Run with::
+
+    python3 server/tests/test_api.py
+
+or ``python3 -m pytest server/tests/test_api.py``.
+"""
+from __future__ import annotations
+
+import base64
+import inspect
+import io
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import zipfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER = ROOT / "server"
+for _p in (
+    SERVER,
+    SERVER / ".deps",
+    ROOT / "print" / ".deps",
+    ROOT / "print" / "research" / "_env" / "site",
+):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from fastapi.testclient import TestClient  # noqa: E402
+from unittest import mock  # noqa: E402
+
+import data_fetcher  # noqa: E402
+import app as app_module  # noqa: E402
+from engine import (  # noqa: E402
+    BuildConfig,
+    WaterBody,
+    build_terrain_model,
+    export_3mf_bytes,
+    ground_size_m,
+)
+
+BOUNDS = (100.12, 27.04, 100.20, 27.10)  # 玉龙雪山 area, ~8.1 km x 6.6 km
+BASE_COLS = 96
+
+
+def make_rows(cols: int) -> int:
+    gw, gh = ground_size_m(BOUNDS)
+    return max(16, int(round((cols - 1) * (gh / gw))) + 1)
+
+
+def synthetic_dem(cols: int = BASE_COLS) -> np.ndarray:
+    rows = make_rows(cols)
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    x = (xx / max(cols - 1, 1)) * 2.0 - 1.0
+    y = (yy / max(rows - 1, 1)) * 2.0 - 1.0
+    dem = (
+        3000.0
+        + 900.0 * np.exp(-(((x - 0.25) ** 2) / 0.22 + ((y + 0.10) ** 2) / 0.26))
+        + 420.0 * np.exp(-(((x + 0.30) ** 2) / 0.16 + ((y - 0.38) ** 2) / 0.20))
+    )
+    lake = (x < -0.55) & (np.abs(y) < 0.25)
+    dem[lake] = 3050.0
+    return dem.astype(np.float32)
+
+
+def lake_mask(shape) -> np.ndarray:
+    rows, cols = shape
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    x = (xx / max(cols - 1, 1)) * 2.0 - 1.0
+    y = (yy / max(rows - 1, 1)) * 2.0 - 1.0
+    return (x < -0.55) & (np.abs(y) < 0.25)
+
+
+def river_mask(shape) -> np.ndarray:
+    rows, cols = shape
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    x = (xx / max(cols - 1, 1)) * 2.0 - 1.0
+    y = (yy / max(rows - 1, 1)) * 2.0 - 1.0
+    return (np.abs(x - 0.58) < 0.035) & (y > -0.75)
+
+
+def fake_fetch_dem(bounds, cols=256, progress_cb=None):
+    if progress_cb:
+        progress_cb("dem", 0.04, "检查模拟 DEM 缓存...")
+    dem = synthetic_dem(int(cols))
+    gw, gh = ground_size_m(tuple(bounds))
+    meta = {
+        "bounds": list(bounds),
+        "rows": int(dem.shape[0]),
+        "cols": int(dem.shape[1]),
+        "groundWidthM": round(gw, 2),
+        "groundHeightM": round(gh, 2),
+        "minElevM": float(dem.min()),
+        "maxElevM": float(dem.max()),
+        "tiles": ["mock"],
+        "validFraction": 1.0,
+        "source": "mock",
+    }
+    if progress_cb:
+        progress_cb("dem", 0.25, "模拟 DEM 读取完成")
+    return dem, meta
+
+
+def dam_feature() -> dict:
+    ring = [
+        (100.135, 27.050),
+        (100.145, 27.050),
+        (100.145, 27.052),
+        (100.135, 27.052),
+        (100.135, 27.050),
+    ]
+    return {
+        "type": "Feature",
+        "properties": {"name": "Mock Dam", "height_m": 20.0, "kind": "dam"},
+        "geometry": {"type": "Polygon", "coordinates": [[list(c) for c in ring]]},
+    }
+
+
+def fake_fetch_osm(
+    bounds,
+    include_water=True,
+    include_dams=True,
+    include_buildings=False,
+    dem=None,
+    timeout_s=None,
+    progress_cb=None,
+):
+    if progress_cb:
+        progress_cb("osm", 0.36, "模拟 Overpass 查询...")
+    shape = dem.shape if dem is not None else (make_rows(BASE_COLS), BASE_COLS)
+    bodies = [
+        WaterBody(name="Mock Lake", mask=lake_mask(shape), kind="flat", level_m=3050.0),
+        WaterBody(name="Mock River", mask=river_mask(shape), kind="river"),
+    ]
+    features = [dam_feature()] if include_dams else []
+    warnings = ["OSM mocked for tests"] if include_buildings else []
+    if progress_cb:
+        progress_cb("osm", 0.48, "OSM 模拟数据完成")
+    return bodies, {"type": "FeatureCollection", "features": features}, warnings
+
+
+def jpeg_fixture(width: int = 1536, height: int = 1024) -> bytes:
+    """Minimal JPEG byte string with SOI/APP0/SOF0/EOI so SOF parsing works."""
+    app0 = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    sof0 = b"\xff\xc0\x00\x11\x08" + struct.pack(">HH", height, width) + b"\x03\x01\x11\x00\x02\x11\x01\x03\x11\x01"
+    scan = b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00" + b"\x12\x34" * 8 + b"\xff\xd9"
+    return b"\xff\xd8" + app0 + sof0 + scan
+
+
+def fake_satellite_meta() -> dict:
+    return {
+        "sceneId": "S2B_MSIL2A_MOCK",
+        "datetime": "2025-06-01T03:12:00Z",
+        "cloudCover": 4.2,
+        "width": 1536,
+        "height": 1024,
+        "bounds": list(BOUNDS),
+    }
+
+
+def build_fake_glb(jpeg: bytes) -> bytes:
+    """Minimal valid GLB whose BIN chunk embeds ``jpeg`` as image 0."""
+    import json as _json
+
+    jpeg_padded = jpeg + b"\x00" * ((4 - len(jpeg) % 4) % 4)
+    gltf = {
+        "asset": {"version": "2.0", "generator": "test-fake"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+        "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+        "textures": [{"sampler": 0, "source": 0}],
+        "samplers": [{}],
+        "images": [{"bufferView": 0, "mimeType": "image/jpeg"}],
+        "buffers": [{"byteLength": len(jpeg_padded)}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(jpeg)}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}
+        ],
+    }
+    json_bytes = _json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    json_bytes += b" " * ((4 - len(json_bytes) % 4) % 4)
+    total = 12 + 8 + len(json_bytes) + 8 + len(jpeg_padded)
+    return (
+        b"glTF"
+        + struct.pack("<II", 2, total)
+        + struct.pack("<I", len(json_bytes))
+        + b"JSON"
+        + json_bytes
+        + struct.pack("<I", len(jpeg_padded))
+        + b"BIN\x00"
+        + jpeg_padded
+    )
+
+
+def fake_fetch_ndwi(bounds, dem, existing_water_masks=None, progress_cb=None):
+    if progress_cb:
+        progress_cb("ndwi", 0.55, "模拟 Sentinel-2 NDWI...")
+    existing = [w for w in (existing_water_masks or []) if isinstance(w, WaterBody)]
+    extra_mask = lake_mask(dem.shape) & ~(
+        np.logical_or.reduce([w.mask for w in existing]) if existing else np.zeros(dem.shape, bool)
+    )
+    bodies = list(existing)
+    if extra_mask.sum() >= 16:
+        bodies.append(WaterBody(name="NDWI_1", mask=extra_mask, kind="flat", level_m=3050.0))
+    if progress_cb:
+        progress_cb("ndwi", 0.76, "NDWI 模拟识别完成")
+    return bodies, ["NDWI mocked for tests"]
+
+
+class GeoReliefApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.real_fetch_ndwi = staticmethod(data_fetcher.fetch_ndwi_water)
+        cls.real_geocode_search = staticmethod(data_fetcher.geocode_search)
+        cls.patchers = [
+            mock.patch.object(data_fetcher, "fetch_dem", side_effect=fake_fetch_dem),
+            mock.patch.object(data_fetcher, "fetch_osm_features", side_effect=fake_fetch_osm),
+            mock.patch.object(data_fetcher, "fetch_ndwi_water", side_effect=fake_fetch_ndwi),
+            mock.patch.object(
+                data_fetcher,
+                "geocode_search",
+                side_effect=lambda q, limit=6: [
+                    {
+                        "displayName": f"{q} (mock)",
+                        "lat": 27.1,
+                        "lon": 100.2,
+                        "boundingBox": [27.0, 27.2, 100.1, 100.3],
+                        "type": "peak",
+                        "category": "natural",
+                    }
+                ],
+            ),
+        ]
+        for p in cls.patchers:
+            p.start()
+        cls.client = TestClient(app_module.app)
+
+    @classmethod
+    def tearDownClass(cls):
+        for p in cls.patchers:
+            p.stop()
+
+    # -- helpers ---------------------------------------------------------
+    def wait_job(self, job_id: str, timeout: float = 180.0) -> dict:
+        deadline = time.time() + timeout
+        last = {}
+        while time.time() < deadline:
+            resp = self.client.get(f"/api/jobs/{job_id}")
+            self.assertEqual(resp.status_code, 200, resp.text)
+            last = resp.json()
+            if last.get("status") in ("done", "error"):
+                return last
+            time.sleep(0.2)
+        self.fail(f"job {job_id} timed out; last={last}")
+
+    def run_export(self, **overrides) -> dict:
+        payload = {
+            "bounds": list(BOUNDS),
+            "cols": 112,
+            "modelSizeMm": 110,
+            "baseMm": 6,
+            "zScale": 1.4,
+            "paletteId": "clean-3",
+            "smoothContours": True,
+            "title": "test-model",
+        }
+        payload.update(overrides)
+        resp = self.client.post("/api/export", json=payload)
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertIn("jobId", body)
+        self.assertEqual(body["status"], "queued")
+        result = self.wait_job(body["jobId"])
+        self.assertEqual(result["status"], "done", result.get("error"))
+        self.assertTrue(result["logs"])
+        self.assertTrue(any("构建三维地形与水体网格" in line for line in result["logs"]))
+        expected_format = str(overrides.get("format", "3mf")).upper()
+        self.assertTrue(any(f"生成 {expected_format}" in line for line in result["logs"]))
+        for line in result["logs"]:
+            self.assertRegex(line, r"^\[\d+\.\d+s\] ")
+        return result
+
+    # -- health / geocode ------------------------------------------------
+    def test_health(self):
+        resp = self.client.get("/api/health")
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        ids = [p["id"] for p in body["palettes"]]
+        for expected in ("clean-3", "classic-4", "alpine-4", "desert-4", "mono"):
+            self.assertIn(expected, ids)
+        for p in body["palettes"]:
+            self.assertIn("fractions", p)
+            self.assertIsInstance(p["fractions"], list)
+            self.assertEqual(len(p["fractions"]), max(0, len(p["terrainColors"]) - 1))
+        names = [p["name"] for p in body["presets"]]
+        for expected in ("蒲石河抽水蓄能电站", "天荒坪抽水蓄能电站", "富士山", "玉龙雪山"):
+            self.assertIn(expected, names)
+        self.assertEqual(len(body["presets"]), 4)
+        self.assertEqual(set(body["formats"]), {"3mf", "stl", "glb", "glb-satellite"})
+        self.assertEqual(set(body["waterModes"]), {"auto", "ndwi", "osm", "none"})
+
+    def test_geocode(self):
+        resp = self.client.get("/api/geocode", params={"q": "玉龙雪山", "limit": 3})
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["query"], "玉龙雪山")
+        self.assertTrue(body["results"])
+        self.assertIn("lat", body["results"][0])
+
+    def test_qingyuan_station_geocode_rejects_stale_qingyuan_guangdong_cache(self):
+        query = "清原抽水蓄能"
+        key = data_fetcher.hashlib.sha256(f"{query.lower()}|6".encode("utf-8")).hexdigest()[:24]
+        wrong = {
+            "displayName": "清远抽水蓄能电站上水库, 清远市, 广东省",
+            "name": "清远抽水蓄能电站上水库",
+            "lat": 23.7533,
+            "lon": 112.8451,
+            "address": {"state": "广东省"},
+        }
+        county = {
+            "display_name": "清原满族自治县, 抚顺市, 辽宁省, 中国",
+            "name": "清原满族自治县",
+            "lat": "42.0970875",
+            "lon": "124.9153284",
+            "boundingbox": ["41.8028909", "42.4766201", "124.3357901", "125.4842651"],
+            "type": "administrative",
+            "category": "boundary",
+            "importance": 0.4,
+            "address": {"city": "清原满族自治县", "state": "辽宁省"},
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_dir = Path(temp_dir)
+            (cache_dir / f"geocode_{key}.json").write_text(
+                json.dumps({"ts": time.time(), "query": query, "results": [wrong]}),
+                encoding="utf-8",
+            )
+            response = mock.Mock()
+            response.json.return_value = [county]
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir), mock.patch.object(
+                data_fetcher.requests, "get", return_value=response
+            ) as get:
+                results = self.real_geocode_search(query)
+        self.assertEqual(results[0]["name"], "清原满族自治县")
+        self.assertEqual(results[0]["address"]["state"], "辽宁省")
+        self.assertIn("清原满族自治县", get.call_args.kwargs["params"]["q"])
+
+    def test_oversized_bbox_rejected(self):
+        resp = self.client.post(
+            "/api/preview",
+            json={"bounds": [100.0, 27.0, 101.0, 28.0], "cols": 64, "waterMode": "none"},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("limit", resp.json()["detail"])
+
+    # -- preview ---------------------------------------------------------
+    def test_preview_water_modes(self):
+        for mode in ("none", "osm", "ndwi", "auto"):
+            with self.subTest(mode=mode):
+                resp = self.client.post(
+                    "/api/preview",
+                    json={
+                        "bounds": list(BOUNDS),
+                        "cols": 80,
+                        "waterMode": mode,
+                        "includeDams": True,
+                        "includeBuildings": False,
+                    },
+                )
+                self.assertEqual(resp.status_code, 200, resp.text)
+                body = resp.json()
+                rows, cols = body["rows"], body["cols"]
+                self.assertEqual(cols, 80)
+                self.assertEqual(rows, make_rows(80))
+                self.assertEqual(body["waterModeUsed"], mode)
+                dem = np.frombuffer(base64.b64decode(body["demF32Base64"]), dtype="<f4")
+                self.assertEqual(dem.size, rows * cols)
+                self.assertTrue(np.isfinite(dem).all())
+                mask = np.frombuffer(base64.b64decode(body["waterMaskU8Base64"]), dtype=np.uint8)
+                self.assertEqual(mask.size, rows * cols)
+                self.assertEqual(body["waterPixelCount"], int(mask.sum()))
+                self.assertGreater(body["maxElevM"], body["minElevM"])
+                self.assertGreater(body["groundWidthM"], 0)
+                self.assertIn("attribution", body)
+                self.assertIsInstance(body["warnings"], list)
+                if mode == "none":
+                    self.assertEqual(int(mask.sum()), 0)
+                    self.assertEqual(body["waterLevels"], [])
+                else:
+                    self.assertGreater(int(mask.sum()), 0)
+                    kinds = {w["kind"] for w in body["waterLevels"]}
+                    self.assertTrue(kinds)
+                    flat = [w for w in body["waterLevels"] if w["kind"] == "flat"]
+                    self.assertTrue(flat)
+                    self.assertIsNotNone(flat[0]["levelM"])
+
+    # -- auto water fallback --------------------------------------------
+    def test_auto_water_falls_back_to_ndwi(self):
+        empty = {"type": "FeatureCollection", "features": []}
+        osm_fail = ["Overpass 查询超时或失败，本次仅使用 DEM 地形（无 OSM 水系）。"]
+        with mock.patch.object(
+            data_fetcher, "fetch_osm_features", return_value=([], empty, osm_fail)
+        ), mock.patch.object(
+            data_fetcher, "fetch_ndwi_water", side_effect=fake_fetch_ndwi
+        ):
+            resp = self.client.post(
+                "/api/preview",
+                json={"bounds": list(BOUNDS), "cols": 80, "waterMode": "auto"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertEqual(body["waterModeUsed"], "auto")
+        self.assertGreater(body["waterPixelCount"], 0)
+        mask = np.frombuffer(base64.b64decode(body["waterMaskU8Base64"]), dtype=np.uint8)
+        self.assertGreater(int(mask.sum()), 0)
+        joined = " ".join(body["warnings"])
+        self.assertIn("NDWI", joined)
+
+    def test_auto_water_zero_pixels_warns(self):
+        empty = {"type": "FeatureCollection", "features": []}
+        with mock.patch.object(
+            data_fetcher, "fetch_osm_features", return_value=([], empty, [])
+        ), mock.patch.object(
+            data_fetcher, "fetch_ndwi_water", return_value=([], [])
+        ):
+            resp = self.client.post(
+                "/api/preview",
+                json={"bounds": list(BOUNDS), "cols": 64, "waterMode": "auto"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertEqual(body["waterPixelCount"], 0)
+        self.assertIn("当前区域未识别出明显水面", " ".join(body["warnings"]))
+
+    def test_preview_jobs_return_progress_logs_and_same_payload(self):
+        request = {
+            "bounds": list(BOUNDS),
+            "cols": 80,
+            "waterMode": "none",
+        }
+        sync = self.client.post("/api/preview", json=request)
+        self.assertEqual(sync.status_code, 200, sync.text)
+
+        created = self.client.post("/api/preview/jobs", json=request)
+        self.assertEqual(created.status_code, 200, created.text)
+        initial = created.json()
+        self.assertTrue({"jobId", "status", "stage", "progress", "message", "logs"} <= initial.keys())
+        self.assertTrue(initial["logs"])
+        self.assertRegex(initial["logs"][0], r"^\[0\.0s\]")
+
+        job = self.wait_job(initial["jobId"])
+        self.assertEqual(job["status"], "done")
+        self.assertEqual(job["stage"], "done")
+        self.assertEqual(job["progress"], 1.0)
+        self.assertEqual(job["result"], sync.json())
+        self.assertGreaterEqual(len(job["logs"]), 3)
+        for line in job["logs"]:
+            self.assertRegex(line, r"^\[\d+\.\d+s\] ")
+
+    def test_qingyuan_strong_ndwi_pocket_survives_steep_slope_and_exports_water(self):
+        bounds = (124.56765, 42.053635, 124.90509, 42.342291)
+        rows = cols = 40
+        # A steep, synthetic mountain slope (~29 degrees at this grid spacing).
+        dem = np.broadcast_to(np.arange(cols, dtype=np.float32) * 400.0, (rows, cols)).copy()
+        ndwi = np.full((rows, cols), -0.2, dtype=np.float32)
+        ndwi[10:12, 10:12] = 0.22  # 4-pixel strong mountain reservoir pocket.
+        ndwi[20:24, 20:24] = 0.10  # weak signal on the same steep slope: shadow guard.
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_dir = Path(temp_dir)
+            key = data_fetcher._cache_key("ndwi", bounds, rows, cols)
+            np.asarray(ndwi, dtype="<f4").tofile(cache_dir / f"ndwi_{key}.bin")
+            (cache_dir / f"ndwi_{key}.json").write_text(
+                json.dumps({"rows": rows, "cols": cols}), encoding="utf-8"
+            )
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir):
+                bodies, warnings = self.real_fetch_ndwi(bounds, dem)
+
+        self.assertEqual(len(bodies), 1, warnings)
+        self.assertEqual(int(bodies[0].mask.sum()), 4)
+        self.assertTrue(bodies[0].mask[10:12, 10:12].all())
+        self.assertFalse(bodies[0].mask[20:24, 20:24].any())
+
+        model = build_terrain_model(
+            dem,
+            BuildConfig(bounds=bounds, model_size_mm=100, smooth_contours=True),
+            water_bodies=bodies,
+        )
+        self.assertEqual(model["meta"]["water_bodies"], 1)
+        self.assertIn(("Water", "#2F76B5"), model["palette"])
+        with zipfile.ZipFile(io.BytesIO(export_3mf_bytes(model, "qingyuan-water"))) as archive:
+            xml = archive.read("3D/3dmodel.model").decode("utf-8")
+        self.assertIn('displaycolor="#2F76B5FF"', xml)
+        self.assertGreater(model["meta"]["water_splits"], 0)
+
+    def test_ndwi_negative_cache_expires_quickly(self):
+        bounds = (124.56765, 42.053635, 124.90509, 42.342291)
+        dem = np.zeros((8, 8), dtype=np.float32)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_dir = Path(temp_dir)
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir), mock.patch.object(
+                data_fetcher, "NEGATIVE_CACHE_TTL_S", 45
+            ), mock.patch.object(
+                data_fetcher,
+                "_run_node",
+                side_effect=subprocess.TimeoutExpired("node", 1),
+            ):
+                _, warnings = self.real_fetch_ndwi(bounds, dem)
+                self.assertTrue(warnings)
+                fail_files = list(cache_dir.glob("*.fail.json"))
+                self.assertEqual(len(fail_files), 1)
+                fail_data = json.loads(fail_files[0].read_text(encoding="utf-8"))
+                remaining = fail_data["until"] - time.time()
+                self.assertGreater(remaining, 0)
+                self.assertLessEqual(remaining, 45)
+                with mock.patch.object(data_fetcher, "_run_node") as retry:
+                    self.real_fetch_ndwi(bounds, dem)
+                    retry.assert_not_called()
+                fail_data["until"] = time.time() + 300  # legacy cache uses the former TTL
+                fail_files[0].write_text(json.dumps(fail_data), encoding="utf-8")
+                old_mtime = time.time() - 60
+                os.utime(fail_files[0], (old_mtime, old_mtime))
+                with mock.patch.object(
+                    data_fetcher,
+                    "_run_node",
+                    side_effect=subprocess.TimeoutExpired("node", 1),
+                ) as retry:
+                    self.real_fetch_ndwi(bounds, dem)
+                    retry.assert_called_once()
+        self.assertEqual(data_fetcher.NEGATIVE_CACHE_TTL_S, 45)
+
+    # -- satellite -------------------------------------------------------
+    def test_satellite_endpoint(self):
+        jpeg = jpeg_fixture()
+        meta = fake_satellite_meta()
+        calls: list[int] = []
+
+        def fake_fetch(bounds, max_px=1024):
+            calls.append(int(max_px))
+            return jpeg, dict(meta)
+
+        with mock.patch.object(data_fetcher, "fetch_satellite_jpeg", side_effect=fake_fetch):
+            resp = self.client.post(
+                "/api/satellite", json={"bounds": list(BOUNDS), "maxPx": 9999}
+            )
+            self.assertEqual(resp.status_code, 200, resp.text)
+            body = resp.json()
+            self.assertEqual(body["bounds"], list(BOUNDS))
+            self.assertEqual(body["width"], 1536)
+            self.assertEqual(body["height"], 1024)
+            self.assertEqual(body["sceneId"], meta["sceneId"])
+            self.assertEqual(body["datetime"], meta["datetime"])
+            self.assertAlmostEqual(body["cloudCover"], meta["cloudCover"])
+            self.assertEqual(base64.b64decode(body["imageJpegBase64"]), jpeg)
+            self.assertIn("attribution", body)
+            self.assertEqual(calls[-1], 1536)  # clamped high
+
+            resp = self.client.post(
+                "/api/satellite", json={"bounds": list(BOUNDS), "maxPx": 10}
+            )
+            self.assertEqual(resp.status_code, 200, resp.text)
+            self.assertEqual(calls[-1], 256)  # clamped low
+
+            resp = self.client.post("/api/satellite", json={"bounds": list(BOUNDS)})
+            self.assertEqual(resp.status_code, 200, resp.text)
+            self.assertEqual(calls[-1], 1024)  # default
+
+    def test_satellite_failure_returns_502(self):
+        def boom(bounds, max_px=1024):
+            raise RuntimeError("未找到低云 Sentinel-2 卫星影像，请尝试调整选区或稍后重试")
+
+        with mock.patch.object(data_fetcher, "fetch_satellite_jpeg", side_effect=boom):
+            resp = self.client.post("/api/satellite", json={"bounds": list(BOUNDS)})
+        self.assertEqual(resp.status_code, 502)
+        self.assertIn("Sentinel-2", resp.json()["detail"])
+
+    # -- export matrix ---------------------------------------------------
+    def test_export_formats_and_shapes(self):
+        cases = [
+            ("3mf", "rect", "osm"),
+            ("stl", "circle", "ndwi"),
+            ("glb", "hexagon", "none"),
+        ]
+        for fmt, shape, water in cases:
+            with self.subTest(format=fmt, shape=shape, water=water):
+                result = self.run_export(format=fmt, shapeMode=shape, waterMode=water)
+                res = result["result"]
+                self.assertEqual(res["format"], fmt)
+                self.assertEqual(res["shapeMode"], shape)
+                self.assertEqual(res["waterMode"], water)
+                self.assertEqual(res["manifold"]["badEdges"], 0)
+                self.assertEqual(res["manifold"]["badHalfEdges"], 0)
+                self.assertGreater(res["fileSize"], 0)
+                self.assertGreater(res["meta"]["triangles"], 100)
+                self.assertGreater(res["meta"]["height_mm"], 0)
+                if shape == "rect" and water == "osm":
+                    self.assertGreaterEqual(res["meta"]["structures"], 1)
+                download = self.client.get(res["downloadUrl"])
+                self.assertEqual(download.status_code, 200, download.text)
+                blob = download.content
+                self.assertEqual(len(blob), res["fileSize"])
+                if fmt == "3mf":
+                    self.assertTrue(blob.startswith(b"PK\x03\x04"))
+                    with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+                        self.assertIn("3D/3dmodel.model", zf.namelist())
+                        model_xml = zf.read("3D/3dmodel.model").decode("utf-8")
+                    self.assertIn("<mesh>", model_xml)
+                    self.assertIn("<basematerials", model_xml)
+                elif fmt == "stl":
+                    count = int(np.frombuffer(blob[80:84], dtype="<u4")[0])
+                    self.assertEqual(len(blob), 84 + count * 50)
+                    self.assertGreater(count, 100)
+                else:
+                    self.assertTrue(blob.startswith(b"glTF"))
+                    total = int(np.frombuffer(blob[8:12], dtype="<u4")[0])
+                    self.assertEqual(total, len(blob))
+
+    def test_export_glb_satellite_embeds_jpeg(self):
+        jpeg = jpeg_fixture()
+        meta = fake_satellite_meta()
+        supports_texture = (
+            "texture_jpeg" in inspect.signature(app_module.export_glb_bytes).parameters
+        )
+        captured: dict = {}
+
+        def fake_export(model, texture_jpeg=None):
+            captured["texture"] = texture_jpeg
+            return build_fake_glb(texture_jpeg or b"")
+
+        sat_patch = mock.patch.object(
+            data_fetcher, "fetch_satellite_jpeg", return_value=(jpeg, dict(meta))
+        )
+        exp_patch = mock.patch.object(
+            app_module, "export_glb_bytes", side_effect=fake_export
+        )
+        with sat_patch:
+            if supports_texture:
+                result = self.run_export(
+                    format="glb-satellite", waterMode="auto", shapeMode="rect", cols=96
+                )
+            else:
+                with exp_patch:
+                    result = self.run_export(
+                        format="glb-satellite", waterMode="auto", shapeMode="rect", cols=96
+                    )
+                self.assertEqual(captured.get("texture"), jpeg)
+
+        res = result["result"]
+        self.assertEqual(res["format"], "glb-satellite")
+        self.assertEqual(res["manifold"]["badEdges"], 0)
+        download = self.client.get(res["downloadUrl"])
+        self.assertEqual(download.status_code, 200, download.text)
+        blob = download.content
+        self.assertTrue(blob.startswith(b"glTF"))
+        total = struct.unpack("<I", blob[8:12])[0]
+        self.assertEqual(total, len(blob))
+        json_len = struct.unpack("<I", blob[12:16])[0]
+        gltf = json.loads(blob[20 : 20 + json_len].decode("utf-8"))
+        self.assertIn("images", gltf)
+        self.assertEqual(gltf["images"][0].get("mimeType"), "image/jpeg")
+        # The JPEG bytes (or their base64 form) must be embedded in the GLB.
+        self.assertTrue(jpeg in blob or base64.b64encode(jpeg) in blob)
+
+    def test_export_water_modes(self):
+        for mode in ("none", "osm", "ndwi", "auto"):
+            with self.subTest(water=mode):
+                result = self.run_export(format="3mf", shapeMode="rect", waterMode=mode)
+                res = result["result"]
+                self.assertEqual(res["waterMode"], mode)
+                self.assertEqual(res["manifold"]["badEdges"], 0)
+                download = self.client.get(res["downloadUrl"])
+                self.assertEqual(download.status_code, 200)
+                self.assertGreater(len(download.content), 1000)
+
+    def test_export_palette_and_thresholds(self):
+        result = self.run_export(
+            format="stl",
+            shapeMode="rect",
+            waterMode="osm",
+            paletteId="alpine-4",
+            thresholdsM=[3200, 3500],
+            customColors=["#112233", "#445566", "#778899", "#2F76B5"],
+        )
+        res = result["result"]
+        self.assertEqual(res["palette"][0]["hex"], "#112233")
+        self.assertLessEqual(len(res["palette"]), 4)
+        self.assertEqual(len(res["thresholdsM"]), 2)
+
+    def test_unknown_palette_rejected(self):
+        resp = self.client.post(
+            "/api/export",
+            json={"bounds": list(BOUNDS), "paletteId": "no-such-palette", "waterMode": "none"},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("unknown paletteId", resp.json()["detail"])
+
+    def test_job_not_found(self):
+        resp = self.client.get("/api/jobs/deadbeef0000")
+        self.assertEqual(resp.status_code, 404)
+        resp = self.client.get("/api/jobs/deadbeef0000/download")
+        self.assertEqual(resp.status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,6 +1,7 @@
 # Web 化可行性与架构蓝图（浏览器选点 → 实时预览 → 多色 3MF 导出）
 
-> 沉淀时间：2026-12-01 · 面向后续把 `geo-relief` 做成类似 Aira 的交互式网页工具。
+> 沉淀时间：2026-12-01 · 面向把 `geo-relief` 做成类似 Aira 的交互式网页工具。
+> **当前状态（2026-12-01）**：**P0 MVP 及 P1 核心能力已实现落地**，代码位于 [server/](../server/) 与 [web/](../web/)；启动命令见 [README.md §2.2](../README.md#22-web-交互平台web--server)。
 
 ## 1. 结论：非常有搞头，且核心硬骨头已经打通
 
@@ -38,8 +39,8 @@
 4. **构筑物（建筑/坝体/道路）设为可选图层开关**：默认关闭道路、可选开/关 OSM 建筑与大坝，避免细碎薄壁影响打印。
 5. **合规与资源边界**：继续严守**免 Key 可商用数据源**（GLO-30 + Sentinel-2 L2A + OSM ODbL），不碰 EOX s2cloudless（非商用）；后端单机限制最大分辨率（如 512）与并发任务数防 OOM。
 
-## 4. 建议分三期落地（最小闭环 1–2 周可出 MVP）
+## 4. 分期落地进度
 
-- **P0（最小可用 MVP）**：地图选框（矩形/六边形）→ 实时拉 GLO-30 COG → Three.js 3D 预览 + 调高程分色/zScale → 后端跑 v6 等值线切面导出 Bambu 多色 `.3mf`。
-- **P1（水体 + 构筑物增强）**：接入 OSM Overpass 自动抓水体/大坝/建筑开关 + Sentinel-2 NDWI 补水体 + 预设色板（灰阶/雪山/自然/卫星）。
-- **P2（产品化体验）**：地名搜索、底座文字浮雕/指北针/磁铁孔、分块拼图（大尺寸切片）、历史记录与一键分享链接。
+- **P0（最小可用 MVP）— ✅ 已实现**：地图选框（1:1 / 4:3 / 圆形 / 正六边形，[MapSelector.tsx](../web/src/components/MapSelector.tsx)）→ HTTP Range 实时拉 GLO-30 COG（[cog_reader.mjs](../server/cog_reader.mjs) + [data_fetcher.py](../server/data_fetcher.py)）→ Three.js 3D 实时预览、调色、等高线与 `zScale`（[TerrainEngine.ts](../web/src/three/TerrainEngine.ts)）→ 后端异步导出 v6 等值线切面闭合 2-流形 Bambu 多色 `.3mf` / `.stl` / `.glb`（[engine.py](../server/engine.py) + [app.py](../server/app.py)）。
+- **P1（水体 + 构筑物 + 搜索增强）— ✅ 核心已实现**：已接入 OSM Overpass 水体/大坝/建筑开关、Sentinel-2 NDWI 增强水体、5 套内置配色（`clean-3` / `classic-4` / `alpine-4` / `desert-4` / `mono`）+ 自定义色槽，以及 Nominatim 地名搜索代理（`/api/geocode`）。
+- **P2（产品化体验）— 待后续按需扩展**：底座文字浮雕/指北针/磁铁孔、大尺寸分块拼图、历史记录与一键分享链接。

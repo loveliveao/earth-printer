@@ -1,0 +1,8 @@
+# Local Python deps installed for server tests / runtime (httpx for TestClient)
+.deps/
+# Disk cache for DEM / NDWI / OSM / geocode responses
+.cache/
+# Background export artefacts
+.jobs/
+__pycache__/
+*.pyc
