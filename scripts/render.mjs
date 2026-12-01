@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { startServer } from './lib/server.mjs';
+import { loadSite } from './lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME_BIN || '/usr/bin/chromium';
@@ -58,7 +59,8 @@ export async function renderAll() {
     const stats = await page.evaluate(() => window.terrainApp.stats());
 
     // 水库/关键点对齐验证：地理坐标 → 屏幕像素 → 渲染色；与源影像同点位像素对比
-    const aoi = JSON.parse(await fs.readFile(path.join(ROOT, 'data/aoi.geojson'), 'utf8'));
+    const site = await loadSite(ROOT);
+    const aoi = site.aoi;
     const points = aoi.features.filter((f) => f.geometry.type === 'Point').map((f) => ({
       name: f.properties.name || f.properties.id || 'point', lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
     }));

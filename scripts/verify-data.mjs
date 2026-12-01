@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { loadSite } from './lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -14,10 +15,11 @@ const check = (name, passed, evidence) => {
 const close = (a, b, epsilon = 1e-8) => Math.abs(a - b) <= epsilon;
 const round = (v, n = 3) => Number(v.toFixed(n));
 
+const site = await loadSite(ROOT, { config: (process.argv.find((a) => a.startsWith('--config=')) ?? '').slice(9) || undefined });
 const dem = JSON.parse(await fs.readFile(path.join(DATA, 'dem', 'dem.json'), 'utf8'));
 const satellite = JSON.parse(await fs.readFile(path.join(DATA, 'imagery', 'satellite.json'), 'utf8'));
-const aoi = JSON.parse(await fs.readFile(path.join(DATA, 'aoi.geojson'), 'utf8'));
-const primary = aoi.features.find((f) => f.properties.id === 'aoi');
+const aoi = site.aoi;
+const primary = aoi.features.find((f) => f.properties.id === site.aoiFeatureId) ?? aoi.features.find((f) => f.geometry.type === 'Polygon');
 const aoiBounds = primary.properties.bbox_wgs84;
 const bytes = await fs.readFile(path.join(DATA, 'dem', 'dem.f32'));
 const expectedBytes = dem.width * dem.height * 4;
@@ -43,7 +45,7 @@ const mean = sum / valid;
 let variance = 0;
 for (const value of values) if (value !== dem.noData.outputValue) variance += (value - mean) ** 2;
 const stdDev = Math.sqrt(variance / valid);
-check('DEM finite/nonconstant mountain terrain', valid > 0 && min >= 0 && max < 2000 && max - min > 100 && stdDev > 10,
+check('DEM finite/nonconstant mountain terrain', valid > 0 && min >= -100 && max < 9000 && max - min > 50 && stdDev > 5,
   `min=${round(min)} m, max=${round(max)} m, mean=${round(mean)} m, stddev=${round(stdDev)} m`);
 check('DEM metadata statistics match binary', close(min, dem.min, 0.002) && close(max, dem.max, 0.002) && valid === dem.validCount && invalid === dem.noData.count,
   `valid=${valid}, invalid=${invalid}; metadata min/max=${dem.min}/${dem.max}`);
@@ -54,8 +56,6 @@ const actualEW = (aoiBounds[0] - dem.bounds[0]) / (aoiBounds[2] - aoiBounds[0]);
 const actualNS = (aoiBounds[1] - dem.bounds[1]) / (aoiBounds[3] - aoiBounds[1]);
 check('DEM buffer is 10–15 percent per side', actualEW >= 0.10 && actualEW <= 0.15 && actualNS >= 0.10 && actualNS <= 0.15,
   `west/east=${round(actualEW * 100, 2)}%, south/north≈${round(actualNS * 100, 2)}%`);
-check('AOI and crop stay west of Yalu main channel guard', aoiBounds[2] <= 124.735 && dem.bounds[2] < 124.75,
-  `AOI east=${aoiBounds[2]}, crop east=${dem.bounds[2]}`);
 
 function sampleDem(lon, lat) {
   const fx = (lon - dem.bounds[0]) / (dem.bounds[2] - dem.bounds[0]) * dem.width - 0.5;
@@ -68,7 +68,7 @@ function sampleDem(lon, lat) {
   return at(x0, y0) * (1 - tx) * (1 - ty) + at(x0 + 1, y0) * tx * (1 - ty)
     + at(x0, y0 + 1) * (1 - tx) * ty + at(x0 + 1, y0 + 1) * tx * ty;
 }
-const pointIds = ['upper-reservoir', 'lower-dam-north', 'lower-dam-south', 'site-ref-wiki', 'site-ref-enwiki'];
+const pointIds = aoi.features.filter((f) => Number.isFinite(f.properties?.elevation_srtm_m)).map((f) => f.properties.id);
 const pointChecks = [];
 for (const id of pointIds) {
   const feature = aoi.features.find((f) => f.properties.id === id);
@@ -103,8 +103,8 @@ const imageSha = crypto.createHash('sha256').update(imageBytes).digest('hex');
 check('Imagery checksum matches metadata', imageSha === satellite.sha256, imageSha);
 check('Imagery resolution approximately 10 m/px', Math.abs(satellite.metersPerPixel.eastWestAtCenter - 10) < 0.1 && Math.abs(satellite.metersPerPixel.northSouth - 10) < 0.1,
   JSON.stringify(satellite.metersPerPixel));
-check('Commercially usable primary imagery source', satellite.scene.id === 'S2A_51TXE_20240827_0_L2A' && satellite.tileRange === null && !satellite.scene.sourceUrl.includes('eox'),
-  `${satellite.scene.id}; cloud=${satellite.scene.cloudCoverPercent}%; single-scene COG`);
+check('Commercially usable primary imagery source', Boolean(satellite.scene?.id) && satellite.tileRange === null && !String(satellite.scene.sourceUrl).includes('eox') && Number(satellite.scene.cloudCoverPercent ?? 0) <= site.imagery.maxCloudCover,
+  `${satellite.scene.id}; cloud=${satellite.scene.cloudCoverPercent}% (阈值 ${site.imagery.maxCloudCover}%); single-scene COG; CRS=${satellite.scene.sourceCrs}`);
 
 const { data, info } = await sharp(imageBytes).raw().toBuffer({ resolveWithObject: true });
 let pureBlack = 0;

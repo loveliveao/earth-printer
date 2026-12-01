@@ -28,6 +28,8 @@ const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 
 const manifest = JSON.parse(await fs.readFile(path.join(OUT, 'terrain-manifest.json'), 'utf8'));
 const dem = JSON.parse(await fs.readFile(path.join(ROOT, 'data/dem/dem.json'), 'utf8'));
+const NAME = manifest.name;
+const TEX = 'textures/' + NAME + '-satellite.jpg';
 const sat = JSON.parse(await fs.readFile(path.join(ROOT, 'data/imagery/satellite.json'), 'utf8'));
 const aoi = JSON.parse(await fs.readFile(path.join(ROOT, 'data/aoi.geojson'), 'utf8'));
 const poly = aoi.features.find((f) => f.geometry.type === 'Polygon');
@@ -38,14 +40,14 @@ const V = manifest.grid.vertices, T = manifest.grid.triangles;
 console.log('t3 产物自检：' + V + ' 顶点 / ' + T + ' 三角形');
 
 await check('out/ 必需产物齐全且非空', async () => {
-  const need = ['pushihe-terrain.glb','pushihe-terrain-palettes.glb','pushihe-terrain.stl','pushihe-terrain.obj','pushihe-terrain.mtl','pushihe-terrain.3mf','textures/pushihe-terrain-satellite.jpg','terrain-manifest.json'];
+  const need = [NAME + '.glb', NAME + '-palettes.glb', NAME + '.stl', NAME + '.obj', NAME + '.mtl', NAME + '.3mf', TEX, 'terrain-manifest.json'];
   const sizes = [];
   for (const f of need) { const st = await fs.stat(path.join(OUT, f)); assert(st.size > 100, f + ' 为空'); sizes.push(f + '=' + st.size); }
   return sizes.join(', ');
 });
 
 // ---------- GLB ----------
-const glb = await fs.readFile(path.join(OUT, 'pushihe-terrain.glb'));
+const glb = await fs.readFile(path.join(OUT, NAME + '.glb'));
 let gltf, glbBin;
 await check('GLB magic/version/chunk 结构', () => {
   assert(glb.readUInt32LE(0) === 0x46546c67, 'magic != glTF');
@@ -84,7 +86,7 @@ await check('GLB 顶点/三角形数与 manifest 一致，坐标米制', () => {
   return V + ' 顶点, ' + T + ' 三角形, 尺寸 ' + (acc.max[0]-acc.min[0]).toFixed(4) + ' m（glTF 米制）';
 });
 await check('GLB 顶点色版本（palettes）含 COLOR_0', async () => {
-  const b = await fs.readFile(path.join(OUT, 'pushihe-terrain-palettes.glb'));
+  const b = await fs.readFile(path.join(OUT, NAME + '-palettes.glb'));
   const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
   const prim = g.meshes[0].primitives[0];
   assert(prim.attributes.COLOR_0 !== undefined, '缺 COLOR_0');
@@ -93,12 +95,13 @@ await check('GLB 顶点色版本（palettes）含 COLOR_0', async () => {
 });
 
 // ---------- STL ----------
-const stl = await fs.readFile(path.join(OUT, 'pushihe-terrain.stl'));
-await check('STL 二进制结构、三角形数 ≥20 万、单位 mm', () => {
+const stl = await fs.readFile(path.join(OUT, NAME + '.stl'));
+await check('STL 二进制结构、三角形数与 manifest 一致、单位 mm', () => {
   const n = stl.readUInt32LE(80);
   assert(stl.length === 84 + n * 50, 'STL 长度不符');
   assert(n === T, 'STL 三角形数 ' + n + ' != ' + T);
-  assert(n >= 200000, 'STL 三角形数 < 200000');
+  assert(n === T, 'STL 三角形数 ' + n + ' != manifest ' + T);
+  assert(n >= 20000, 'STL 三角形数过小: ' + n + '（mesh 至少 64 才有可打印细节）');
   const header = stl.subarray(0, 80).toString('utf8');
   assert(header.includes('millimeter'), 'STL 头未注明单位');
   return n + ' 三角形, ' + stl.length + ' B, header: ' + header.trim().slice(0, 60);
@@ -156,7 +159,7 @@ await check('STL 实体闭合：焊接后 2-流形、有向体积为正', () => 
 
 // ---------- OBJ ----------
 await check('OBJ 顶点/面数与网格一致，MTL/贴图引用有效', async () => {
-  const text = await fs.readFile(path.join(OUT, 'pushihe-terrain.obj'), 'utf8');
+  const text = await fs.readFile(path.join(OUT, NAME + '.obj'), 'utf8');
   let nv = 0, nt = 0, nn = 0, nf = 0, badFace = 0;
   let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const line of text.split('\n')) {
@@ -172,8 +175,8 @@ await check('OBJ 顶点/面数与网格一致，MTL/贴图引用有效', async (
   assert(badFace === 0, '非三角面 ' + badFace);
   near(minX, -manifest.modelSizeMm.x / 2, 0.02, 'OBJ minX');
   near(maxY, manifest.modelSizeMm.terrainHeight, 0.02, 'OBJ maxY');
-  const mtl = await fs.readFile(path.join(OUT, 'pushihe-terrain.mtl'), 'utf8');
-  assert(text.includes('mtllib pushihe-terrain.mtl'), 'OBJ 缺 mtllib');
+  const mtl = await fs.readFile(path.join(OUT, NAME + '.mtl'), 'utf8');
+  assert(text.includes('mtllib ' + NAME + '.mtl'), 'OBJ 缺 mtllib');
   const m = mtl.match(/^map_Kd\s+(.+)$/m);
   assert(m, 'MTL 缺 map_Kd');
   const texPath = path.join(OUT, m[1].trim());
@@ -184,7 +187,7 @@ await check('OBJ 顶点/面数与网格一致，MTL/贴图引用有效', async (
 
 // ---------- 3MF ----------
 await check('3MF 合法 OPC zip：mimetype stored 首项 + 3D/3dmodel.model', async () => {
-  const buf = await fs.readFile(path.join(OUT, 'pushihe-terrain.3mf'));
+  const buf = await fs.readFile(path.join(OUT, NAME + '.3mf'));
   assert(buf.readUInt32LE(0) === 0x04034b50, '非 zip local header');
   const firstNameLen = buf.readUInt16LE(26);
   assert(buf.subarray(30, 30 + firstNameLen).toString() === 'mimetype', '首项不是 mimetype');
@@ -260,7 +263,7 @@ await check('高程 min/max 与 dem.json 偏差 ≤1%', () => {
 });
 await check('影像与 DEM bbox 逐位一致，贴图尺寸正确', async () => {
   for (let i = 0; i < 4; i++) near(sat.bounds[i], dem.bounds[i], 1e-9, 'sat.bounds[' + i + ']');
-  const meta = await sharp(path.join(OUT, 'textures/pushihe-terrain-satellite.jpg')).metadata();
+  const meta = await sharp(path.join(OUT, TEX)).metadata();
   assert(meta.width === sat.width && meta.height === sat.height, '贴图尺寸与 satellite.json 不符');
   assert(!sat.scene.id.startsWith('EOX'), '不得使用 EOX');
   return 'bounds 相同；贴图 ' + meta.width + '×' + meta.height + '；scene=' + sat.scene.id + '（Sentinel-2 L2A，非 EOX）';
@@ -307,7 +310,8 @@ await check('render/ ≥2 张 1600×1000 且非纯色、风格可区分', async 
 await check('大文件 gitignore 与无密钥', async () => {
   const gi = await fs.readFile(path.join(ROOT, '.gitignore'), 'utf8');
   assert(gi.includes('data/source'), '.gitignore 缺 data/source');
-  const r = spawnSync('git', ['check-ignore', '-v', 'pushihe-terrain/data/source/Copernicus_DSM_10_N40_00_E124_00_DEM/Copernicus_DSM_10_N40_00_E124_00_DEM.tif'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+  const local = Array.isArray(dem.source?.localFile) ? dem.source.localFile[0] : (dem.source?.localFile ?? 'data/source/x.tif');
+  const r = spawnSync('git', ['check-ignore', '-v', path.basename(ROOT) + '/' + local], { cwd: path.dirname(ROOT), encoding: 'utf8' });
   assert(r.status === 0, 'data/source 未被 git 忽略');
   const text = await fs.readFile(path.join(OUT, 'terrain-manifest.json'), 'utf8');
   assert(!/api[_-]?key|secret|password|token\s*[:=]\s*["'][A-Za-z0-9]/i.test(text), 'manifest 疑似含密钥');

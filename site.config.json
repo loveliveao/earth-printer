@@ -1,0 +1,34 @@
+{
+  "$comment": "站点配置：换电站只改这里 + data/aoi.geojson，其余脚本不用动。dem.tile 与 imagery.sceneId 留 null 时会按 AOI 自动推导/选景；显式写上则锁定，用于复现历史构建。",
+  "slug": "pushihe-terrain",
+  "title": "辽宁蒲石河抽水蓄能有限公司 · 真实 3D 地形",
+  "place": "辽宁省丹东市宽甸满族自治县长甸镇",
+  "aoi": {
+    "path": "data/aoi.geojson",
+    "featureId": "aoi"
+  },
+  "dem": {
+    "product": "Copernicus DEM GLO-30 (DSM)",
+    "bufferFraction": 0.125,
+    "tile": null
+  },
+  "imagery": {
+    "collection": "sentinel-2-l2a",
+    "datetime": "2024-01-01T00:00:00Z/2025-12-31T23:59:59Z",
+    "maxCloudCover": 10,
+    "sceneId": "S2A_51TXE_20240827_0_L2A",
+    "targetMetersPerPixel": 10
+  },
+  "model": {
+    "mesh": 512,
+    "zScale": 1.4,
+    "modelSizeMm": 150,
+    "baseMm": 7,
+    "contour": 50,
+    "palette": "natural"
+  },
+  "attribution": {
+    "dem": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "imagery": "Contains modified Copernicus Sentinel data; processed from Sentinel-2 L2A TCI via Earth Search (Element 84) / AWS Open Data."
+  }
+}

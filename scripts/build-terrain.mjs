@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildTerrainGeometry, computeColors, resampleElevation, metricFrame } from './lib/terrain.mjs';
 import { buildGLB, buildSTL, buildOBJ, build3MF } from './lib/exporters.mjs';
+import { loadSite } from './lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -19,14 +20,19 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   return m ? [m[1], m[2] ?? true] : [a, true];
 }));
 const num = (v, d) => (v === undefined ? d : Number(v));
+const site = await loadSite(ROOT, { config: args.config });
+const defaults = site.model ?? {};
 const params = {
-  mesh: num(args.mesh, 512),
-  zScale: num(args.zscale, 1.4),
-  modelSizeMm: num(args['model-size-mm'], 150),
-  baseMm: num(args['base-mm'], 7),
-  contour: num(args.contour, 50),
-  palette: String(args.palette ?? 'natural'),
+  mesh: num(args.mesh, num(defaults.mesh, 512)),
+  zScale: num(args.zscale, num(defaults.zScale, 1.4)),
+  modelSizeMm: num(args['model-size-mm'], num(defaults.modelSizeMm, 150)),
+  baseMm: num(args['base-mm'], num(defaults.baseMm, 7)),
+  contour: num(args.contour, num(defaults.contour, 50)),
+  palette: String(args.palette ?? defaults.palette ?? 'natural'),
 };
+const NAME = site.slug;
+const TEXTURE = `textures/${NAME}-satellite.jpg`;
+const meta = { slug: NAME, title: site.title };
 if (!Number.isInteger(params.mesh) || params.mesh < 16 || params.mesh > 2048) throw new Error('--mesh 需为 16–2048 整数（Aira 建议 256–1024）');
 if (!(params.zScale > 0.05 && params.zScale <= 10)) throw new Error('--zscale 超出合理范围');
 const outDir = path.resolve(ROOT, String(args.out ?? 'out'));
@@ -43,7 +49,6 @@ async function main() {
   for (let i = 0; i < values.length; i++) values[i] = demBuf.readFloatLE(i * 4);
   const imagery = JSON.parse(await fsp.readFile(path.join(ROOT, 'data/imagery/satellite.json'), 'utf8'));
   const image = await fsp.readFile(path.join(ROOT, 'data/imagery/satellite.jpg'));
-  const aoi = JSON.parse(await fsp.readFile(path.join(ROOT, 'data/aoi.geojson'), 'utf8'));
   const demData = { width: dem.width, height: dem.height, values, bounds: dem.bounds, min: dem.min, max: dem.max };
 
   console.log('[1/5] 重采样 DEM → ' + params.mesh + '×' + params.mesh + '，zScale=' + params.zScale);
@@ -56,28 +61,29 @@ async function main() {
   await fsp.mkdir(outDir, { recursive: true });
   await fsp.mkdir(path.join(outDir, 'textures'), { recursive: true });
   console.log('[2/5] 导出 GLB / STL / OBJ / 3MF');
-  const glb = buildGLB(model, { image });
-  const glbPalette = buildGLB(model, { colors });
-  const stl = buildSTL(model);
-  const { obj, mtl } = buildOBJ(model, { textureFile: 'textures/pushihe-terrain-satellite.jpg' });
-  const tmf = build3MF(model, colors);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain.glb'), glb);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain-palettes.glb'), glbPalette);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain.stl'), stl);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain.obj'), obj);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain.mtl'), mtl);
-  await fsp.writeFile(path.join(outDir, 'pushihe-terrain.3mf'), tmf.buffer);
-  await fsp.copyFile(path.join(ROOT, 'data/imagery/satellite.jpg'), path.join(outDir, 'textures/pushihe-terrain-satellite.jpg'));
+  const glb = buildGLB(model, { image, site: meta });
+  const glbPalette = buildGLB(model, { colors, site: meta });
+  const stl = buildSTL(model, { site: meta });
+  const { obj, mtl } = buildOBJ(model, { textureFile: TEXTURE, site: meta });
+  const tmf = build3MF(model, colors, { site: meta });
+  await fsp.writeFile(path.join(outDir, NAME + '.glb'), glb);
+  await fsp.writeFile(path.join(outDir, NAME + '-palettes.glb'), glbPalette);
+  await fsp.writeFile(path.join(outDir, NAME + '.stl'), stl);
+  await fsp.writeFile(path.join(outDir, NAME + '.obj'), obj);
+  await fsp.writeFile(path.join(outDir, NAME + '.mtl'), mtl);
+  await fsp.writeFile(path.join(outDir, NAME + '.3mf'), tmf.buffer);
+  await fsp.copyFile(path.join(ROOT, 'data/imagery/satellite.jpg'), path.join(outDir, TEXTURE));
 
   const files = {};
-  for (const f of ['pushihe-terrain.glb', 'pushihe-terrain-palettes.glb', 'pushihe-terrain.stl', 'pushihe-terrain.obj', 'pushihe-terrain.mtl', 'pushihe-terrain.3mf', 'textures/pushihe-terrain-satellite.jpg']) {
+  for (const f of [NAME + '.glb', NAME + '-palettes.glb', NAME + '.stl', NAME + '.obj', NAME + '.mtl', NAME + '.3mf', TEXTURE]) {
     const b = await fsp.readFile(path.join(outDir, f));
     files[f] = { bytes: b.length, sha256: sha256(b) };
   }
   console.log('[3/5] 写 manifest 与 viewer 数据');
   const manifest = {
-    name: 'pushihe-terrain',
-    title: '辽宁蒲石河抽水蓄能有限公司 · 真实 3D 地形',
+    name: NAME,
+    title: site.title,
+    place: site.place,
     generatedBy: 'scripts/build-terrain.mjs（纯本地，无 Aira API）',
     params,
     grid: { nx: model.nx, ny: model.ny, vertices: model.vertexCount, topVertices: model.topCount, triangles: model.triangleCount, watertight: true },
@@ -93,7 +99,7 @@ async function main() {
     },
     modelSizeMm: { x: fmt(model.sizeX, 4), z: fmt(model.sizeZ, 4), terrainHeight: fmt(model.heightMm, 4), base: params.baseMm, totalHeight: fmt(model.totalHeightMm, 4) },
     units: { glb: 'meter（1 unit = 打印件 1 m，长边 0.15 m）', stl: 'millimeter', obj: 'millimeter', '3mf': 'millimeter' },
-    textures: { satellite: 'textures/pushihe-terrain-satellite.jpg', width: imagery.width, height: imagery.height, uvConvention: 'GLB: 原点左上（v=1-y）；OBJ/viewer: 原点左下' },
+    textures: { satellite: TEXTURE, width: imagery.width, height: imagery.height, uvConvention: 'GLB: 原点左上（v=1-y）；OBJ/viewer: 原点左下' },
     palettes: ['satellite', 'natural', 'elevation', 'mono'],
     elevationBands: { count: 8, minM: demData.min, maxM: demData.max, intervalM: model.relief / 8 },
     contours: { intervalM: params.contour, note: '导出文件中烘焙进顶点色；viewer 可开关并切换 25/50/100 m' },
@@ -102,8 +108,8 @@ async function main() {
       imagery: { scene: imagery.scene, metersPerPixel: imagery.metersPerPixel, sha256: imagery.sha256 },
     },
     attribution: {
-      dem: '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.',
-      imagery: 'Contains modified Copernicus Sentinel data 2024; processed from Sentinel-2 L2A TCI via Earth Search (Element 84) / AWS Open Data.',
+      dem: site.attribution.dem ?? '© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.',
+      imagery: site.attribution.imagery ?? 'Contains modified Copernicus Sentinel data; processed from Sentinel-2 L2A TCI via Earth Search (Element 84) / AWS Open Data.',
     },
     files,
     determinism: '固定 ZIP DOS 时间戳 2024-01-01 00:00:00；所有缓冲按固定顺序写入，重复构建 sha256 一致。',

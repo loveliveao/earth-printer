@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T03:13:08.002Z",
+  "generatedAt": "2026-12-01T04:46:48.569Z",
   "status": "passed",
   "failed": 0,
   "results": [
     {
       "name": "out/ 必需产物齐全且非空",
       "status": "passed",
-      "evidence": "pushihe-terrain.glb=15154992, pushihe-terrain-palettes.glb=18056644, pushihe-terrain.stl=26418784, pushihe-terrain.obj=53036200, pushihe-terrain.mtl=200, pushihe-terrain.3mf=6154069, textures/pushihe-terrain-satellite.jpg=293001, terrain-manifest.json=5094"
+      "evidence": "pushihe-terrain.glb=15154992, pushihe-terrain-palettes.glb=18056644, pushihe-terrain.stl=26418784, pushihe-terrain.obj=53036222, pushihe-terrain.mtl=200, pushihe-terrain.3mf=6154113, textures/pushihe-terrain-satellite.jpg=293001, terrain-manifest.json=5055"
     },
     {
       "name": "GLB magic/version/chunk 结构",
@@ -24,9 +24,9 @@
       "evidence": "COLOR_0 accessor 4, vertexColors 材质"
     },
     {
-      "name": "STL 二进制结构、三角形数 ≥20 万、单位 mm",
+      "name": "STL 二进制结构、三角形数与 manifest 一致、单位 mm",
       "status": "passed",
-      "evidence": "528374 三角形, 26418784 B, header: pushihe-terrain | Copernicus GLO-30 DEM + Sentinel-2 L2A | u"
+      "evidence": "528374 三角形, 26418784 B, header: units: millimeter | zScale=1.4 | Copernicus GLO-30 DEM + Sen"
     },
     {
       "name": "STL 实体闭合：焊接后 2-流形、有向体积为正",
@@ -76,7 +76,12 @@
     {
       "name": "大文件 gitignore 与无密钥",
       "status": "passed",
-      "evidence": "pushihe-terrain/.gitignore:2:data/source/\tpushihe-terrain/data/source/Copernicus_DSM_10_N40_00_E124_00_DEM/Copernicus_DSM_10_N40_00_E124_00_DEM.tif"
+      "evidence": ".gitignore:21:pushihe-terrain/\tpushihe-terrain/data/source/Copernicus_DSM_COG_10_N40_00_E124_00_DEM.tif"
+    },
+    {
+      "name": "确定性：二次构建所有导出文件 sha256 一致",
+      "status": "passed",
+      "evidence": "7 个文件 sha256 全部一致（含 3MF zip，固定 DOS 时间戳 2024-01-01）"
     }
   ]
 }

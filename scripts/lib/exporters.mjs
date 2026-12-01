@@ -11,7 +11,11 @@ function pad4(n) { return (4 - (n % 4)) % 4; }
  * GLB：单位米（mm/1000，符合 glTF 约定）。
  * textured=true 时嵌入卫星 JPEG + UV；否则写入 COLOR_0 顶点色。
  */
-export function buildGLB(model, { image = null, colors = null } = {}) {
+const SITE_DEFAULT = { slug: 'terrain', title: 'Terrain' };
+const siteOf = (site) => ({ ...SITE_DEFAULT, ...(site ?? {}) });
+
+export function buildGLB(model, { image = null, colors = null, site = null } = {}) {
+  const meta = siteOf(site);
   const scale = 0.001; // mm -> m
   const n = model.vertexCount;
   const positions = new Float32Array(n * 3);
@@ -62,11 +66,11 @@ export function buildGLB(model, { image = null, colors = null } = {}) {
     doubleSided: false,
   };
   const json = {
-    asset: { version: '2.0', generator: 'pushihe-terrain open DEM+Sentinel-2 pipeline', copyright: GLB_ATTRIBUTION },
+    asset: { version: '2.0', generator: meta.slug + ' open DEM+Sentinel-2 pipeline', copyright: GLB_ATTRIBUTION },
     scene: 0,
-    scenes: [{ nodes: [0], name: 'pushihe-terrain' }],
+    scenes: [{ nodes: [0], name: meta.slug }],
     nodes: [{
-      name: 'pushihe-terrain', mesh: 0,
+      name: meta.slug, mesh: 0,
       extras: {
         units: 'meter (printed model: 150 mm long edge)',
         demBoundsWgs84: [model.frame.west, model.frame.south, model.frame.east, model.frame.north],
@@ -74,7 +78,7 @@ export function buildGLB(model, { image = null, colors = null } = {}) {
         demMinM: model.zMin, demMaxM: model.zMax, meshResolution: model.res,
       },
     }],
-    meshes: [{ name: 'pushihe-terrain', primitives: [{ attributes, indices: aIdx, material: 0, mode: 4 }] }],
+    meshes: [{ name: meta.slug, primitives: [{ attributes, indices: aIdx, material: 0, mode: 4 }] }],
     materials: [material],
     bufferViews: views,
     accessors,
@@ -109,10 +113,13 @@ export function buildGLB(model, { image = null, colors = null } = {}) {
 }
 
 /** 二进制 STL（单位 mm；STL 本身无单位字段，见 manifest/README）。 */
-export function buildSTL(model) {
+export function buildSTL(model, { site = null } = {}) {
+  const meta = siteOf(site);
   const tri = model.triangleCount;
   const buf = Buffer.alloc(84 + tri * 50);
-  buf.write('pushihe-terrain | Copernicus GLO-30 DEM + Sentinel-2 L2A | units: millimeter | zScale=' + model.zScale, 0, 'ascii');
+  // STL 头只有 80 字节：单位放最前面，保证长 slug 也不会把单位截掉
+  const header = 'units: millimeter | zScale=' + model.zScale + ' | Copernicus GLO-30 DEM + Sentinel-2 L2A | ' + meta.slug;
+  buf.write(header.slice(0, 79), 0, 'ascii');
   buf.writeUInt32LE(tri, 80);
   const p = model.positions, idx = model.indices;
   let o = 84;
@@ -133,13 +140,14 @@ export function buildSTL(model) {
 }
 
 /** OBJ + MTL（单位 mm，UV 原点在左下，与 three.js 一致）。 */
-export function buildOBJ(model, { textureFile }) {
+export function buildOBJ(model, { textureFile, site = null }) {
+  const meta = siteOf(site);
   const lines = [];
-  lines.push('# pushihe-terrain | 辽宁蒲石河抽水蓄能 3D 地形');
+  lines.push('# ' + meta.slug + ' | ' + meta.title);
   lines.push('# units: millimeter | DEM: Copernicus GLO-30 | imagery: Sentinel-2 L2A TCI (2024-08-27)');
   lines.push('# zScale=' + model.zScale + ' modelSizeMm=' + model.modelSizeMm + ' baseMm=' + model.baseMm);
-  lines.push('mtllib pushihe-terrain.mtl');
-  lines.push('o pushihe-terrain');
+  lines.push('mtllib ' + meta.slug + '.mtl');
+  lines.push('o ' + meta.slug);
   const p = model.positions;
   const chunks = [];
   let buf = '';
@@ -168,7 +176,7 @@ export function buildOBJ(model, { textureFile }) {
   chunks.push(buf);
   const body = lines.join('\n') + '\n' + chunks.join('');
   const mtl = [
-    '# pushihe-terrain materials',
+    '# ' + meta.slug + ' materials',
     'newmtl Terrain',
     'Ka 0.200000 0.200000 0.200000',
     'Kd 1.000000 1.000000 1.000000',
@@ -182,7 +190,8 @@ export function buildOBJ(model, { textureFile }) {
 }
 
 /** 3MF：OPC zip + core 2015/02，basecolors 顶点色，单位 millimeter。 */
-export function build3MF(model, colors) {
+export function build3MF(model, colors, { site = null } = {}) {
+  const meta = siteOf(site);
   const palette = [];
   const lookup = new Map();
   const colorIndex = new Uint32Array(model.vertexCount);
@@ -201,8 +210,8 @@ export function build3MF(model, colors) {
   const parts = [];
   parts.push('<?xml version="1.0" encoding="UTF-8"?>');
   parts.push('<model unit="millimeter" xml:lang="zh-CN" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">');
-  parts.push('<metadata name="Title">蒲石河抽水蓄能 3D 地形 / Pushihe terrain</metadata>');
-  parts.push('<metadata name="Designer">pushihe-terrain open pipeline (no Aira API)</metadata>');
+  parts.push('<metadata name="Title">' + meta.title.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</metadata>');
+  parts.push('<metadata name="Designer">' + meta.slug + ' open pipeline (no Aira API)</metadata>');
   parts.push('<metadata name="Description">Copernicus GLO-30 DEM + Sentinel-2 L2A TCI; zScale=' + model.zScale + '; ' + model.res + 'x' + model.res + ' grid; watertight solid.</metadata>');
   parts.push('<resources><basecolors id="1">' + palette.join('') + '</basecolors>');
   parts.push('<object id="2" type="model"><mesh><vertices>');

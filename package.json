@@ -9,7 +9,8 @@
     "build": "node scripts/build-terrain.mjs",
     "render": "node scripts/render.mjs",
     "verify": "node scripts/verify-outputs.mjs",
-    "verify:determinism": "node scripts/verify-outputs.mjs --check-determinism"
+    "verify:determinism": "node scripts/verify-outputs.mjs --check-determinism",
+    "site:new": "node scripts/new-site.mjs"
   },
   "dependencies": {
     "esbuild": "^0.27.2",

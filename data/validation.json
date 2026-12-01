@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generatedAt": "2026-11-30T02:17:59.993Z",
+  "generatedAt": "2026-12-01T04:27:54.287Z",
   "dem": {
     "dimensions": [
       450,
@@ -153,11 +153,6 @@
       "evidence": "west/east=12.5%, south/north≈12.54%"
     },
     {
-      "name": "AOI and crop stay west of Yalu main channel guard",
-      "status": "passed",
-      "evidence": "AOI east=124.735, crop east=124.7475"
-    },
-    {
       "name": "Elevation cross-check: upper-reservoir",
       "status": "passed",
       "evidence": "GLO-30=382 m, SRTM=373 m, delta=9 m"
@@ -205,7 +200,7 @@
     {
       "name": "Commercially usable primary imagery source",
       "status": "passed",
-      "evidence": "S2A_51TXE_20240827_0_L2A; cloud=0.004363%; single-scene COG"
+      "evidence": "S2A_51TXE_20240827_0_L2A; cloud=0.004363% (阈值 10%); single-scene COG; CRS=EPSG:32651"
     },
     {
       "name": "No missing black image blocks",
