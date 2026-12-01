@@ -1,0 +1,47 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "chrome": "/usr/local/bin/chromium-docker",
+  "stats": {
+    "vertices": 266233,
+    "triangles": 528374,
+    "zScale": 1.4,
+    "style": "satellite",
+    "contours": false
+  },
+  "drawCalls": 1,
+  "requests": [
+    "viewer/index.html",
+    "viewer/bundle.js",
+    "viewer/data/dem.json",
+    "viewer/data/manifest.json",
+    "viewer/data/dem.f32",
+    "viewer/data/satellite.jpg"
+  ],
+  "external": [],
+  "pageErrors": [],
+  "failedLocal": [],
+  "httpErrors": [],
+  "screenshots": {
+    "main": {
+      "width": 1600,
+      "height": 1000,
+      "channels": 3,
+      "lumaMean": 40.12771700827902,
+      "lumaStd": 19.27177123951661,
+      "nonBgFraction": 0.45089125,
+      "format": "png"
+    },
+    "alt": {
+      "width": 1600,
+      "height": 1000,
+      "channels": 3,
+      "lumaMean": 74.39609108670791,
+      "lumaStd": 47.16470469842209,
+      "nonBgFraction": 0.455006875,
+      "format": "png"
+    }
+  }
+}

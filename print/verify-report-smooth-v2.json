@@ -1,0 +1,317 @@
+{
+  "checks_total": 62,
+  "checks_failed": 0,
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "3mf_single exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-smooth-v2.3mf"
+    },
+    {
+      "check": "3mf_single sha256 matches report",
+      "ok": true,
+      "detail": "10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b"
+    },
+    {
+      "check": "3mf_single zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_single exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_single no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single basematerials 4",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single colorgroup 4",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single palette order",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single objects",
+      "ok": true,
+      "detail": "['Pushihe_Terrain_4Color']"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_4Color all p1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_4Color pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_4Color face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_4Color closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_4Color positive volume",
+      "ok": true,
+      "detail": "309363.756 mm3"
+    },
+    {
+      "check": "single bbox width",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single bbox depth",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single bbox height",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single uses all four colors",
+      "ok": true,
+      "detail": "{0: 90282, 1: 194550, 2: 32024, 3: 18330}"
+    },
+    {
+      "check": "blue triangles exist",
+      "ok": true,
+      "detail": "18330"
+    },
+    {
+      "check": "every blue triangle flat <=0.001mm",
+      "ok": true,
+      "detail": "max triangle z span 0.000000 mm"
+    },
+    {
+      "check": "blue has exactly two water levels",
+      "ok": true,
+      "detail": "[ 8.042 19.653]"
+    },
+    {
+      "check": "3mf_parts exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-smooth-v2-parts.3mf"
+    },
+    {
+      "check": "3mf_parts sha256 matches report",
+      "ok": true,
+      "detail": "fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877"
+    },
+    {
+      "check": "3mf_parts zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_parts exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_parts no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts basematerials 4",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts colorgroup 4",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts palette order",
+      "ok": true,
+      "detail": "['#1A1A1AFF', '#8A9096FF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts objects",
+      "ok": true,
+      "detail": "['Terrain', 'Buildings', 'Roads']"
+    },
+    {
+      "check": "3mf_parts Terrain all p1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Terrain positive volume",
+      "ok": true,
+      "detail": "309079.783 mm3"
+    },
+    {
+      "check": "3mf_parts Buildings all p1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Buildings pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Buildings face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Buildings closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Buildings positive volume",
+      "ok": true,
+      "detail": "26.568 mm3"
+    },
+    {
+      "check": "3mf_parts Roads all p1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Roads pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Roads face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Roads closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Roads positive volume",
+      "ok": true,
+      "detail": "257.405 mm3"
+    },
+    {
+      "check": "report exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "water upper level 382",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "water lower level 59",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "water flatness exact",
+      "ok": true,
+      "detail": "{'water_triangle_count': 18330, 'water_vertex_z_min_mm': 8.0424, 'water_vertex_z_max_mm': 19.6527, 'expected_upper_z_mm': 19.6527, 'expected_lower_z_mm': 8.0424}"
+    },
+    {
+      "check": "lower dam footprint scale 1.0",
+      "ok": true,
+      "detail": "{'source_id': 'way/672451672', 'name': '下水库坝体', 'style': 'flat-crest dam', 'height_m': 20.0, 'footprint_scale': 1.0, 'ground_min_m': 59.22, 'ground_max_m': 90.44, 'crest_m': 70.1, 'crest_basis': 'authoritative print_crest_m override 70.1 m', 'nearest_water_distance_m': 0.0, 'z_bottom_mm': 7.75, 'z_top_mm': 8.441, 'note': 'flat crest replaces ground.max()+height; not a surveyed crest'}"
+    },
+    {
+      "check": "lower dam crest 70.1",
+      "ok": true,
+      "detail": "{'source_id': 'way/672451672', 'name': '下水库坝体', 'style': 'flat-crest dam', 'height_m': 20.0, 'footprint_scale': 1.0, 'ground_min_m': 59.22, 'ground_max_m': 90.44, 'crest_m': 70.1, 'crest_basis': 'authoritative print_crest_m override 70.1 m', 'nearest_water_distance_m': 0.0, 'z_bottom_mm': 7.75, 'z_top_mm': 8.441, 'note': 'flat crest replaces ground.max()+height; not a surveyed crest'}"
+    },
+    {
+      "check": "lower dam uses published override",
+      "ok": true,
+      "detail": "authoritative print_crest_m override 70.1 m"
+    },
+    {
+      "check": "upper dam crest near 394-395.5",
+      "ok": true,
+      "detail": "394.0"
+    },
+    {
+      "check": "all dams true scale",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "high grey >=450 present",
+      "ok": true,
+      "detail": "{'color_index': 2, 'color': '#C9CDD1', 'label': 'light grey >=450 m', 'top_triangles': 31936, 'fraction_percent': 10.7581}"
+    },
+    {
+      "check": "black/mid/lightgrey/blue bands sum to 100",
+      "ok": true,
+      "detail": "100.0"
+    },
+    {
+      "check": "protected old outputs unchanged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "lower dam OSM length ~332m / published 336m",
+      "ok": true,
+      "detail": "332.2 m"
+    }
+  ]
+}

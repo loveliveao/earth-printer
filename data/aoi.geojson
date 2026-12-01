@@ -1,0 +1,289 @@
+{
+  "type": "FeatureCollection",
+  "name": "pushihe_terrain_aoi",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "metadata": {
+    "generated_by": "site-analyst (team pushihe-terrain) task t1",
+    "generated_at": "2026-11-30",
+    "datum": "WGS84 / EPSG:4326 (GIS axis order lon,lat)",
+    "site": "辽宁蒲石河抽水蓄能有限公司 蒲石河抽水蓄能电站（辽宁省丹东市宽甸满族自治县长甸镇）",
+    "nominal_capacity_MW": 1200,
+    "note": "第一要素为推荐 AOI（外框）；第二要素为核心 AOI；其余为已知/推定关键点。坐标为 OSM 实测或公开资料，elevation 为 SRTM30m 采样值（opentopodata）。",
+    "feature_count": 11
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "aoi",
+        "name": "蒲石河抽蓄 推荐 AOI（外框）",
+        "role": "primary_aoi",
+        "bbox_wgs84": [
+          124.635,
+          40.378,
+          124.735,
+          40.444
+        ],
+        "size_km": {
+          "ew": 8.48,
+          "ns": 7.3,
+          "diagonal": 11.18
+        },
+        "area_km2": 61.9,
+        "contains": [
+          "上水库",
+          "上库面板堆石坝",
+          "下水库",
+          "下库主坝/副坝",
+          "地下厂房/输水系统（轨迹在地表投影内）",
+          "地面开关站",
+          "蒲石河电站隧道",
+          "进场道路"
+        ],
+        "rationale": "完整覆盖上、下水库及4.4km水平输水系统投影，四向各留约1.5-2.5km地形余量用于山体/底座取景；EW8.5km使30m DEM仍为约283采样，超过该跨度只会增加平坦河谷的占比。"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.635,
+              40.378
+            ],
+            [
+              124.735,
+              40.378
+            ],
+            [
+              124.735,
+              40.444
+            ],
+            [
+              124.635,
+              40.444
+            ],
+            [
+              124.635,
+              40.378
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "aoi-core",
+        "name": "核心 AOI（上下库+输水系统紧凑框）",
+        "role": "core_aoi",
+        "bbox_wgs84": [
+          124.643,
+          40.383,
+          124.712,
+          40.432
+        ],
+        "size_km": {
+          "ew": 5.85,
+          "ns": 5.42,
+          "diagonal": 7.98
+        },
+        "note": "若模型只表现工程本体（不要周边山体），用此框；面积约 31.7 km²，约为推荐 AOI 的 51%。",
+        "area_km2": 31.7
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.643,
+              40.383
+            ],
+            [
+              124.712,
+              40.383
+            ],
+            [
+              124.712,
+              40.432
+            ],
+            [
+              124.643,
+              40.432
+            ],
+            [
+              124.643,
+              40.383
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "upper-reservoir",
+        "name": "上水库水面（OSM way 956430431）",
+        "role": "reservoir_upper",
+        "source": "OSM natural=water water=reservoir",
+        "normal_water_level_m": 392,
+        "elevation_srtm_m": 373,
+        "confidence": "high"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.69972,
+          40.4205
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "upper-dam",
+        "name": "上库主坝（混凝土面板堆石坝，最大坝高76.5m，OSM way 956430432）",
+        "role": "dam_upper",
+        "source": "OSM waterway=dam",
+        "confidence": "high"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.70349,
+          40.41931
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lower-dam-north",
+        "name": "下库坝（OSM way 672451672，混凝土重力坝 34.1m 推定）",
+        "role": "dam_lower",
+        "source": "OSM waterway=dam",
+        "normal_water_level_m": 66,
+        "elevation_srtm_m": 54,
+        "confidence": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.65255,
+          40.40454
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lower-dam-south",
+        "name": "下游坝/堰（OSM way 672450878，小孤山电站一线，推定）",
+        "role": "dam_lower_secondary",
+        "source": "OSM waterway=dam",
+        "elevation_srtm_m": 43,
+        "confidence": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.65093,
+          40.38866
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "access-tunnel",
+        "name": "蒲石河电站隧道（OSM way 274898018，公路隧道，通上库）",
+        "role": "access_tunnel",
+        "source": "OSM highway=unclassified tunnel=yes",
+        "confidence": "high"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.69809,
+          40.41257
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "site-ref-wiki",
+        "name": "站点参考点（中文维基坐标 40°25′21″N 124°40′22″E，推测为地下厂房/开关站一带）",
+        "role": "site_reference",
+        "source": "zh.wikipedia 蒲石河抽水蓄能电站",
+        "elevation_srtm_m": 81,
+        "confidence": "low"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.67278,
+          40.4225
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "site-ref-enwiki",
+        "name": "站点参考点（英文维基 wgCoordinates）",
+        "role": "site_reference",
+        "source": "en.wikipedia Pushihe Pumped Storage Power Station (wgCoordinates)",
+        "elevation_open_elevation_m": 229,
+        "elevation_srtm_m": 208,
+        "confidence": "medium",
+        "note": "位于上库(373m)与下库谷底(约54m)之间的山坡中段，与地下厂房/输水系统穿越山体的判读一致；与中文维基点(40.42250,124.67278)及任务书 OSM 点(40.422963,124.677283)相距约0.5-0.6km，属同一工程区。"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.6835889,
+          40.4209639
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "osm-task-point",
+        "name": "任务书给定 OSM 点位",
+        "role": "task_reference",
+        "source": "任务书 t1 第2条",
+        "confidence": "medium"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.677283,
+          40.422963
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "pushihe-river",
+        "name": "蒲石河（鸭绿江一级支流，OSM way 60757790）",
+        "role": "river",
+        "source": "OSM waterway=river",
+        "confidence": "high"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          124.65232,
+          40.43499
+        ]
+      }
+    }
+  ]
+}

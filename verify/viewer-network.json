@@ -1,0 +1,93 @@
+{
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "chrome": "/usr/local/bin/chromium-docker",
+  "renderer": "SwiftShader (ANGLE)",
+  "stats": {
+    "vertices": 266233,
+    "triangles": 528374,
+    "zScale": 1.4,
+    "style": "natural",
+    "contours": true
+  },
+  "localRequests": [
+    "viewer/index.html",
+    "viewer/bundle.js",
+    "viewer/data/dem.json",
+    "viewer/data/manifest.json",
+    "viewer/data/dem.f32",
+    "viewer/data/satellite.jpg"
+  ],
+  "externalRequests": [],
+  "externalRequestCount": 0,
+  "pageErrors": [],
+  "screenshots": [
+    "hero.png",
+    "top.png",
+    "contours.png",
+    "natural-hero.png"
+  ],
+  "alignmentSamples": [
+    {
+      "name": "上水库水面（OSM way 956430431）",
+      "elevationM": 382,
+      "onScreen": true
+    },
+    {
+      "name": "上库主坝（混凝土面板堆石坝，最大坝高76.5m，OSM way 956430432）",
+      "elevationM": 384.9438171386719,
+      "onScreen": true
+    },
+    {
+      "name": "下库坝（OSM way 672451672，混凝土重力坝 34.1m 推定）",
+      "elevationM": 59,
+      "onScreen": true
+    },
+    {
+      "name": "下游坝/堰（OSM way 672450878，小孤山电站一线，推定）",
+      "elevationM": 33,
+      "onScreen": true
+    },
+    {
+      "name": "蒲石河电站隧道（OSM way 274898018，公路隧道，通上库）",
+      "elevationM": 493.3315734863281,
+      "onScreen": true
+    },
+    {
+      "name": "站点参考点（中文维基坐标 40°25′21″N 124°40′22″E，推测为地下厂房/开关站一带）",
+      "elevationM": 68.89439392089844,
+      "onScreen": true
+    },
+    {
+      "name": "站点参考点（英文维基 wgCoordinates）",
+      "elevationM": 195.44073486328125,
+      "onScreen": true
+    },
+    {
+      "name": "任务书给定 OSM 点位",
+      "elevationM": 109.52246856689453,
+      "onScreen": true
+    },
+    {
+      "name": "蒲石河（鸭绿江一级支流，OSM way 60757790）",
+      "elevationM": 59.5,
+      "onScreen": true
+    }
+  ],
+  "interactions": {
+    "styleButtonElevation": true,
+    "styleButtonMono": true,
+    "styleButtonSatellite": true,
+    "contourToggleOn": true,
+    "contourInterval25": true,
+    "contourToggleOff": true,
+    "zScaleSlider": true,
+    "zScaleReset": true,
+    "orbitDrag": true,
+    "wheelZoom": true,
+    "viewReset": true
+  },
+  "offlineProof": "请求拦截已开启：非本机/data/blob 请求一律 abort；externalRequestCount=0 且截图成功即证明离线可用。"
+}

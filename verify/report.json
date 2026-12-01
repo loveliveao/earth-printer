@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-01T03:13:08.002Z",
+  "status": "passed",
+  "failed": 0,
+  "results": [
+    {
+      "name": "out/ 必需产物齐全且非空",
+      "status": "passed",
+      "evidence": "pushihe-terrain.glb=15154992, pushihe-terrain-palettes.glb=18056644, pushihe-terrain.stl=26418784, pushihe-terrain.obj=53036200, pushihe-terrain.mtl=200, pushihe-terrain.3mf=6154069, textures/pushihe-terrain-satellite.jpg=293001, terrain-manifest.json=5094"
+    },
+    {
+      "name": "GLB magic/version/chunk 结构",
+      "status": "passed",
+      "evidence": "glTF 2.0, 1 mesh, 5 bufferViews, 内嵌贴图 image/jpeg"
+    },
+    {
+      "name": "GLB 顶点/三角形数与 manifest 一致，坐标米制",
+      "status": "passed",
+      "evidence": "266233 顶点, 528374 三角形, 尺寸 0.1500 m（glTF 米制）"
+    },
+    {
+      "name": "GLB 顶点色版本（palettes）含 COLOR_0",
+      "status": "passed",
+      "evidence": "COLOR_0 accessor 4, vertexColors 材质"
+    },
+    {
+      "name": "STL 二进制结构、三角形数 ≥20 万、单位 mm",
+      "status": "passed",
+      "evidence": "528374 三角形, 26418784 B, header: pushihe-terrain | Copernicus GLO-30 DEM + Sentinel-2 L2A | u"
+    },
+    {
+      "name": "STL 实体闭合：焊接后 2-流形、有向体积为正",
+      "status": "passed",
+      "evidence": "焊接 264189 顶点，1585122 条有向边全部成对反向，体积 202.28 cm³"
+    },
+    {
+      "name": "OBJ 顶点/面数与网格一致，MTL/贴图引用有效",
+      "status": "passed",
+      "evidence": "266233 v / 266233 vt / 266233 vn / 528374 f；map_Kd=textures/pushihe-terrain-satellite.jpg (293001 B)"
+    },
+    {
+      "name": "3MF 合法 OPC zip：mimetype stored 首项 + 3D/3dmodel.model",
+      "status": "passed",
+      "evidence": "4 entries（CRC 全部校验通过），266233 vertex / 528374 triangle，unit=millimeter"
+    },
+    {
+      "name": "四格式几何一致：GLB↔STL 顶点集合与尺寸",
+      "status": "passed",
+      "evidence": "STL 唯一顶点 264189 / GLB 唯一顶点 264189，排序后逐点最大偏差 3.70e-6 mm；三角形数均为 528374"
+    },
+    {
+      "name": "地理覆盖：模型 bbox 反算 WGS84 覆盖 AOI，偏差 ≤1%",
+      "status": "passed",
+      "evidence": "模型反算 bbox=[124.622500,40.369722,124.747500,40.452222]，AOI=[124.635,40.378,124.735,40.444]，完整覆盖（含 12.5% 外扩）"
+    },
+    {
+      "name": "高程 min/max 与 dem.json 偏差 ≤1%",
+      "status": "passed",
+      "evidence": "模型反算 min=26.000 m / max=708.227 m；dem.json 26/708.225 m"
+    },
+    {
+      "name": "影像与 DEM bbox 逐位一致，贴图尺寸正确",
+      "status": "passed",
+      "evidence": "bounds 相同；贴图 1058×917；scene=S2A_51TXE_20240827_0_L2A（Sentinel-2 L2A，非 EOX）"
+    },
+    {
+      "name": "viewer 离线：无外部 script/link，运行时 0 外部请求",
+      "status": "passed",
+      "evidence": "11 项 UI 交互通过（样式/等高线/垂直夸张滑杆/轨道旋转/滚轮缩放）；6 个本机请求 / 0 外部请求 / 0 页面错误；署名与 Sentinel-2 场景已写入页面"
+    },
+    {
+      "name": "render/ ≥2 张 1600×1000 且非纯色、风格可区分",
+      "status": "passed",
+      "evidence": "hero.png 1600×1000 nonBg=45.1% std=19.5 | top.png 1600×1000 nonBg=45.5% std=19.6 | contours.png 1600×1000 nonBg=45.5% std=44.4 | natural-hero.png 1600×1000 nonBg=45.3% std=22.5；9 个地理关键点全部投影在画面内"
+    },
+    {
+      "name": "大文件 gitignore 与无密钥",
+      "status": "passed",
+      "evidence": "pushihe-terrain/.gitignore:2:data/source/\tpushihe-terrain/data/source/Copernicus_DSM_10_N40_00_E124_00_DEM/Copernicus_DSM_10_N40_00_E124_00_DEM.tif"
+    }
+  ]
+}

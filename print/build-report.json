@@ -1,0 +1,240 @@
+{
+  "bbox_wsen": [
+    124.643,
+    40.383,
+    124.712,
+    40.432
+  ],
+  "bbox_area_km2": 31.832,
+  "ground_size_m": [
+    5842.2,
+    5448.6
+  ],
+  "dem": {
+    "rows": 187,
+    "cols": 200,
+    "dem_min_m": 30.0,
+    "dem_max_m": 705.5265502929688,
+    "source_file": "data/dem/dem.f32",
+    "source_bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "resampling": "bilinear, row 0 = north"
+  },
+  "print": {
+    "width_mm": 150.0,
+    "depth_mm": 139.89264887072463,
+    "base_mm": 7.0,
+    "relief_mm": 24.281957626342773,
+    "height_mm": 31.281957626342773,
+    "min_elev_m": 30.0,
+    "max_elev_m": 705.5265502929688,
+    "plan_scale": "1:38,948",
+    "exaggeration": 1.4,
+    "rows": 187,
+    "cols": 200
+  },
+  "water": [
+    {
+      "source": "OpenStreetMap way/956430431",
+      "name": "上水库",
+      "water": "reservoir",
+      "source_id": "way/956430431",
+      "water_cells": 540,
+      "water_area_mm2": 306.14
+    },
+    {
+      "name": "下水库及上游河道",
+      "source": "Sentinel-2 L2A B03/B08 NDWI",
+      "scene": "S2A_51TXE_20240827_0_L2A",
+      "threshold": 0.1,
+      "selected_component_pixels": 25412,
+      "selected_component_area_m2_utm": 2540625.0,
+      "note": "NDWI extraction clipped to core AOI; not a surveyed shoreline",
+      "water_cells": 2023,
+      "water_area_mm2": 1146.87
+    }
+  ],
+  "water_cells_total": 2568,
+  "water_fraction_percent": 6.938,
+  "water_skin_mm": 0.6,
+  "buildings": [
+    {
+      "name": "下游坝体",
+      "source": "OSM",
+      "source_id": "way/672450878",
+      "height_m": 20.0,
+      "height_note": "OSM dam way buffered to a 24 m crest; height_m=20 is a print assumption",
+      "print_footprint_scale": 3.0,
+      "area_m2_approx": 4024.4,
+      "note": "非测绘成果；地下厂房/输水管道不进入地表模型",
+      "print_height_mm": 4.108
+    },
+    {
+      "name": "下水库坝体",
+      "source": "OSM",
+      "source_id": "way/672451672",
+      "height_m": 20.0,
+      "height_note": "OSM dam way buffered to a 24 m crest; height_m=20 is a print assumption",
+      "print_footprint_scale": 3.0,
+      "area_m2_approx": 7972.0,
+      "note": "非测绘成果；地下厂房/输水管道不进入地表模型",
+      "print_height_mm": 4.108
+    },
+    {
+      "name": "上水库坝体",
+      "source": "OSM",
+      "source_id": "way/956430432",
+      "height_m": 20.0,
+      "height_note": "OSM dam way buffered to a 24 m crest; height_m=20 is a print assumption",
+      "print_footprint_scale": 1.0,
+      "area_m2_approx": 17060.2,
+      "note": "非测绘成果；地下厂房/输水管道不进入地表模型",
+      "print_height_mm": 4.108
+    },
+    {
+      "name": "OSM 建筑",
+      "source": "OSM",
+      "source_id": "way/1019397031",
+      "height_m": 6.0,
+      "height_note": "height_m=6.0 is a print-model assumption, not an OSM tag",
+      "print_footprint_scale": 3.0,
+      "area_m2_approx": 991.0,
+      "note": "非测绘成果；地下厂房/输水管道不进入地表模型",
+      "print_height_mm": 1.232
+    },
+    {
+      "name": "开关站 (power=substation)",
+      "source": "OSM",
+      "source_id": "way/1019397032",
+      "height_m": 5.0,
+      "height_note": "height_m=5.0 is a print-model assumption, not an OSM tag",
+      "print_footprint_scale": 3.0,
+      "area_m2_approx": 4967.3,
+      "note": "非测绘成果；地下厂房/输水管道不进入地表模型",
+      "print_height_mm": 1.027
+    }
+  ],
+  "building_solids": 5,
+  "road_lines": 30,
+  "road_solids": 5,
+  "parts": [
+    {
+      "part": "land",
+      "label_zh": "山体/地形",
+      "color": "#8A9A5B",
+      "extruder": 1,
+      "vertices": 76206,
+      "triangles": 152408,
+      "volume_mm3": 308216.8,
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        139.893,
+        31.282
+      ],
+      "watertight": {
+        "directed_edges": 457224,
+        "duplicate_directed_edges": 0,
+        "boundary_edges": 0,
+        "watertight": true
+      },
+      "stl": "out/stl-4color/01-terrain.stl",
+      "stl_bytes": 7620484
+    },
+    {
+      "part": "water",
+      "label_zh": "水体",
+      "color": "#2F6FB3",
+      "extruder": 2,
+      "vertices": 5814,
+      "triangles": 11628,
+      "volume_mm3": 873.5,
+      "bounds_min_mm": [
+        8.291,
+        59.417,
+        7.442
+      ],
+      "bounds_max_mm": [
+        134.171,
+        139.893,
+        20.394
+      ],
+      "watertight": {
+        "directed_edges": 34884,
+        "duplicate_directed_edges": 0,
+        "boundary_edges": 0,
+        "watertight": true
+      },
+      "stl": "out/stl-4color/02-water.stl",
+      "stl_bytes": 581484
+    },
+    {
+      "part": "buildings",
+      "label_zh": "建筑物/构筑物",
+      "color": "#E8E8E8",
+      "extruder": 3,
+      "vertices": 52,
+      "triangles": 88,
+      "volume_mm3": 706.3,
+      "bounds_min_mm": [
+        11.632,
+        9.64,
+        7.071
+      ],
+      "bounds_max_mm": [
+        134.183,
+        112.58,
+        24.365
+      ],
+      "watertight": {
+        "directed_edges": 264,
+        "duplicate_directed_edges": 0,
+        "boundary_edges": 0,
+        "watertight": true
+      },
+      "stl": "out/stl-4color/03-buildings.stl",
+      "stl_bytes": 4484
+    },
+    {
+      "part": "roads",
+      "label_zh": "道路",
+      "color": "#4A4A4A",
+      "extruder": 4,
+      "vertices": 7612,
+      "triangles": 15204,
+      "volume_mm3": 252.9,
+      "bounds_min_mm": [
+        9.414,
+        0.05,
+        6.718
+      ],
+      "bounds_max_mm": [
+        149.95,
+        139.843,
+        21.181
+      ],
+      "watertight": {
+        "directed_edges": 45612,
+        "duplicate_directed_edges": 0,
+        "boundary_edges": 0,
+        "watertight": true
+      },
+      "stl": "out/stl-4color/04-roads.stl",
+      "stl_bytes": 760284
+    }
+  ],
+  "plate": "256",
+  "upstream": "satprint 0.5.2 (BSD-3-Clause), unmodified, driven as a library",
+  "3mf": "out/pushihe-terrain-4color.3mf",
+  "3mf_bytes": 1818309,
+  "preview": "out/pushihe-terrain-4color-preview.png",
+  "elapsed_s": 9.2
+}

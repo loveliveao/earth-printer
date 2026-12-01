@@ -1,0 +1,309 @@
+{
+  "model": "pushihe-terrain-4color-bwgb",
+  "bbox_wsen": [
+    124.643,
+    40.383,
+    124.712,
+    40.432
+  ],
+  "bbox_area_km2": 31.832,
+  "dem": {
+    "rows": 187,
+    "cols": 200,
+    "dem_min_m": 30.0,
+    "dem_max_m": 705.5265502929688,
+    "source_file": "data/dem/dem.f32",
+    "source_bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "resampling": "bilinear, row 0 = north"
+  },
+  "print": {
+    "width_mm": 150.0,
+    "depth_mm": 139.89264887072463,
+    "base_mm": 7.0,
+    "relief_mm": 24.281957626342773,
+    "height_mm": 31.281957626342773,
+    "min_elev_m": 30.0,
+    "max_elev_m": 705.5265502929688,
+    "plan_scale": "1:38,948",
+    "exaggeration": 1.4,
+    "rows": 187,
+    "cols": 200
+  },
+  "partition": {
+    "checkerboards_before": 2,
+    "checkerboards_after": 0,
+    "cleanup_rounds": 2,
+    "reassigned_cells": 2,
+    "water_cells_before": 2568,
+    "water_cells_after": 2568,
+    "water_cells_added": 0,
+    "original_water_cells": 2568,
+    "thresholds_m": {
+      "low": "<100",
+      "mid": "100–<430",
+      "high": ">=430"
+    },
+    "threshold_adjustment_m": 0
+  },
+  "cell_count": 37014,
+  "water_cells_final": 2568,
+  "water_fraction_percent": 6.9379,
+  "water_skin_mm": 0.6,
+  "band_stats": [
+    {
+      "part": "terrain-low",
+      "color": "#1A1A1A",
+      "extruder": 1,
+      "raw_dem_cells": 8434,
+      "raw_dem_fraction_percent": 22.786,
+      "final_cells_including_underwater": 8434,
+      "final_fraction_including_underwater_percent": 22.786,
+      "exposed_cells": 6407,
+      "exposed_fraction_of_land_percent": 18.6001,
+      "exposed_fraction_of_block_percent": 17.3097
+    },
+    {
+      "part": "terrain-mid",
+      "color": "#8A9096",
+      "extruder": 2,
+      "raw_dem_cells": 23231,
+      "raw_dem_fraction_percent": 62.7627,
+      "final_cells_including_underwater": 23231,
+      "final_fraction_including_underwater_percent": 62.7627,
+      "exposed_cells": 22690,
+      "exposed_fraction_of_land_percent": 65.8712,
+      "exposed_fraction_of_block_percent": 61.3011
+    },
+    {
+      "part": "terrain-high",
+      "color": "#F2F2F2",
+      "extruder": 3,
+      "raw_dem_cells": 5349,
+      "raw_dem_fraction_percent": 14.4513,
+      "final_cells_including_underwater": 5349,
+      "final_fraction_including_underwater_percent": 14.4513,
+      "exposed_cells": 5349,
+      "exposed_fraction_of_land_percent": 15.5287,
+      "exposed_fraction_of_block_percent": 14.4513
+    }
+  ],
+  "source_data": {
+    "dem": "data/dem/dem.f32 (Copernicus GLO-30, unmodified)",
+    "water": "print/data/water-polygons.geojson (OSM upper + Sentinel-2 B03/B08 NDWI lower)",
+    "buildings": "print/data/buildings.geojson (five OSM structures)",
+    "roads": "OpenFreeMap vector tiles zoom 14, local cache print/data/_vtcache"
+  },
+  "building_solids": 5,
+  "road_lines": 30,
+  "road_solids": 5,
+  "terrain_full_column": true,
+  "parts": [
+    {
+      "part": "terrain-low",
+      "color": "#1A1A1A",
+      "extruder": 1,
+      "vertices": 18294,
+      "triangles": 36576,
+      "volume_mm3": 39476.96,
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        79.146,
+        139.893,
+        10.555
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/01-terrain-low.stl",
+      "stl_bytes": 1828884,
+      "stl_sha256": "c547968a70653d52f2909de64edc5ec6fd987f5627c969ba06db584fe31b547c"
+    },
+    {
+      "part": "terrain-mid",
+      "color": "#8A9096",
+      "extruder": 2,
+      "vertices": 49336,
+      "triangles": 98668,
+      "volume_mm3": 197662.73,
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        139.893,
+        21.949
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/02-terrain-mid.stl",
+      "stl_bytes": 4933484,
+      "stl_sha256": "109455003fe0ef31e946cca02be89280c0a000de1668240ca6ae47b0f1e59cbe"
+    },
+    {
+      "part": "terrain-high",
+      "color": "#F2F2F2",
+      "extruder": 3,
+      "vertices": 11846,
+      "triangles": 23672,
+      "volume_mm3": 71950.613,
+      "bounds_min_mm": [
+        65.578,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        136.884,
+        31.282
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/03-terrain-high.stl",
+      "stl_bytes": 1183684,
+      "stl_sha256": "67487ee82ff07b798bcdb354173cfd0fa59d313e009677517f0ca6471ba5c2f4"
+    },
+    {
+      "part": "water",
+      "color": "#2F76B5",
+      "extruder": 4,
+      "vertices": 5814,
+      "triangles": 11628,
+      "volume_mm3": 873.507,
+      "bounds_min_mm": [
+        8.291,
+        59.417,
+        7.442
+      ],
+      "bounds_max_mm": [
+        134.171,
+        139.893,
+        20.394
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/04-water.stl",
+      "stl_bytes": 581484,
+      "stl_sha256": "3e94b71fd995303cdddda7ffa4e9e9879cccde538464d8f1e8e7b77611255d9d"
+    },
+    {
+      "part": "buildings",
+      "color": "#F2F2F2",
+      "extruder": 3,
+      "vertices": 52,
+      "triangles": 88,
+      "volume_mm3": 706.263,
+      "bounds_min_mm": [
+        11.632,
+        9.64,
+        7.071
+      ],
+      "bounds_max_mm": [
+        134.183,
+        112.58,
+        24.365
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/05-buildings.stl",
+      "stl_bytes": 4484,
+      "stl_sha256": "e9fb8b75146705a9d696b1107a5329d400c8b2af6e5b10ad0e0ae9ffdf05e29c"
+    },
+    {
+      "part": "roads",
+      "color": "#1A1A1A",
+      "extruder": 1,
+      "vertices": 7612,
+      "triangles": 15204,
+      "volume_mm3": 252.911,
+      "bounds_min_mm": [
+        9.414,
+        0.05,
+        6.718
+      ],
+      "bounds_max_mm": [
+        149.95,
+        139.843,
+        21.181
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "boundary_edges": 0,
+      "stl": "out/stl-4color-bwgb/06-roads.stl",
+      "stl_bytes": 760284,
+      "stl_sha256": "c7dbc5b36d4a60df58ab76aedf266e9dcf163e99843c7f8580417911ab047f55"
+    }
+  ],
+  "colors": {
+    "black": "#1A1A1A",
+    "gray": "#8A9096",
+    "white": "#F2F2F2",
+    "blue": "#2F76B5"
+  },
+  "plate": "256x256, center (128,128)",
+  "upstream": "satprint 0.5.2 (BSD-3-Clause), unmodified, driven as a library",
+  "protected_before": {
+    "out/pushihe-terrain-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/pushihe-terrain.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/pushihe-terrain.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "3mf": "out/pushihe-terrain-4color-bwgb.3mf",
+  "3mf_bytes": 1909306,
+  "3mf_sha256": "76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb",
+  "preview": "out/pushihe-terrain-4color-bwgb-preview.png",
+  "protected_after": {
+    "out/pushihe-terrain-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/pushihe-terrain.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/pushihe-terrain.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "protected_unchanged": true,
+  "elapsed_s": 10.5
+}

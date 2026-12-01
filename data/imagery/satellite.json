@@ -1,0 +1,65 @@
+{
+  "format": "JPEG, RGB, north-up; georeferenced by bounds (EPSG:4326 equirectangular lon/lat grid)",
+  "width": 1058,
+  "height": 917,
+  "bounds": [
+    124.6225,
+    40.369722222,
+    124.7475,
+    40.452222222
+  ],
+  "boundsOrder": "[west,south,east,north]",
+  "crs": "EPSG:4326",
+  "metersPerPixel": {
+    "eastWestAtCenter": 10.003,
+    "northSouth": 10.0039
+  },
+  "sourceType": "single-scene Sentinel-2 L2A true-color COG, bilinearly reprojected from EPSG:32651; no WMTS tile mosaic",
+  "tileRange": null,
+  "scene": {
+    "id": "S2A_51TXE_20240827_0_L2A",
+    "stac": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_51TXE_20240827_0_L2A",
+    "datetime": "2024-08-27T02:36:31.478000Z",
+    "platform": "sentinel-2a",
+    "cloudCoverPercent": 0.004363,
+    "mgrsTile": "MGRS-51TXE",
+    "sourceCrs": "EPSG:32651",
+    "sourceUrl": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/51/T/XE/2024/8/S2A_51TXE_20240827_0_L2A/TCI.tif",
+    "sourceWindow": [
+      3754,
+      2054,
+      4841,
+      2999
+    ],
+    "sourceWindowConvention": "[left,top,right,bottom], right/bottom exclusive",
+    "sourceWindowDimensions": [
+      1087,
+      945
+    ]
+  },
+  "processing": {
+    "resampling": "bilinear RGB",
+    "jpegQuality": 90,
+    "chromaSubsampling": "4:4:4",
+    "targetMetersPerPixel": 10
+  },
+  "quality": {
+    "pureBlackPixels": 0,
+    "pureBlackFraction": 0,
+    "channelMeans": [
+      32.697,
+      49.422,
+      26.15
+    ],
+    "channelStdDev": [
+      23.037,
+      17.73,
+      13.549
+    ],
+    "sceneNodataNote": "The whole-scene nodata percentage is not applicable to this AOI; pure-black output is measured on the delivered crop."
+  },
+  "attribution": "Contains modified Copernicus Sentinel data 2024; processed from Sentinel-2 L2A TCI via Earth Search (Element 84) / AWS Open Data.",
+  "license": "Copernicus Sentinel Data Legal Notice (free use with attribution); see data/source STAC license link.",
+  "generatedAt": "2026-11-30T02:03:32.852Z",
+  "sha256": "e82eae3074a51f47920a1a6437ceac0a829e867a15e1ef08145c8a5f92ee38b4"
+}

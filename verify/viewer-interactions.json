@@ -1,0 +1,13 @@
+{
+  "styleButtonElevation": true,
+  "styleButtonMono": true,
+  "styleButtonSatellite": true,
+  "contourToggleOn": true,
+  "contourInterval25": true,
+  "contourToggleOff": true,
+  "zScaleSlider": true,
+  "zScaleReset": true,
+  "orbitDrag": true,
+  "wheelZoom": true,
+  "viewReset": true
+}

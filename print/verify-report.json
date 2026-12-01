@@ -1,0 +1,286 @@
+{
+  "passed": true,
+  "file": "out/pushihe-terrain-4color.3mf",
+  "bytes": 1818309,
+  "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230",
+  "model_size_mm": [
+    150.0,
+    139.893,
+    31.282
+  ],
+  "total_triangles": 179328,
+  "total_volume_mm3": 310049.6,
+  "building_solids": 5,
+  "building_components": [
+    {
+      "triangles": 12,
+      "size_mm": [
+        4.948999881744385,
+        13.043999671936035,
+        5.360000133514404
+      ],
+      "xy_diagonal_mm": 13.952
+    },
+    {
+      "triangles": 20,
+      "size_mm": [
+        17.6560001373291,
+        20.832000732421875,
+        9.102999687194824
+      ],
+      "xy_diagonal_mm": 27.308
+    },
+    {
+      "triangles": 12,
+      "size_mm": [
+        5.375,
+        17.87700080871582,
+        4.757999897003174
+      ],
+      "xy_diagonal_mm": 18.667
+    },
+    {
+      "triangles": 12,
+      "size_mm": [
+        3.753000020980835,
+        3.328000068664551,
+        2.2239999771118164
+      ],
+      "xy_diagonal_mm": 5.016
+    },
+    {
+      "triangles": 32,
+      "size_mm": [
+        7.620999813079834,
+        7.456999778747559,
+        3.378999948501587
+      ],
+      "xy_diagonal_mm": 10.663
+    }
+  ],
+  "parts": [
+    {
+      "part": "land",
+      "extruder": 1,
+      "color": "#8A9A5B",
+      "triangles": 152408,
+      "vertices": 76206,
+      "volume_mm3": 308216.9,
+      "size_mm": [
+        150.0,
+        139.893,
+        31.282
+      ],
+      "watertight": true
+    },
+    {
+      "part": "water",
+      "extruder": 2,
+      "color": "#2F6FB3",
+      "triangles": 11628,
+      "vertices": 5814,
+      "volume_mm3": 873.5,
+      "size_mm": [
+        125.879,
+        80.476,
+        12.951
+      ],
+      "watertight": true
+    },
+    {
+      "part": "buildings",
+      "extruder": 3,
+      "color": "#E8E8E8",
+      "triangles": 88,
+      "vertices": 52,
+      "volume_mm3": 706.3,
+      "size_mm": [
+        122.55,
+        102.94,
+        17.294
+      ],
+      "watertight": true
+    },
+    {
+      "part": "roads",
+      "extruder": 4,
+      "color": "#4A4A4A",
+      "triangles": 15204,
+      "vertices": 7612,
+      "volume_mm3": 252.9,
+      "size_mm": [
+        140.536,
+        139.792,
+        14.463
+      ],
+      "watertight": true
+    }
+  ],
+  "checks": [
+    {
+      "check": "units=millimeter",
+      "passed": true,
+      "detail": "millimeter"
+    },
+    {
+      "check": "exactly 4 base materials",
+      "passed": true,
+      "detail": "['land', 'water', 'buildings', 'roads']"
+    },
+    {
+      "check": "part land present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "land extruder == 1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "land color == #8A9A5B",
+      "passed": true,
+      "detail": "#8A9A5B"
+    },
+    {
+      "check": "land STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "152408 == 152408"
+    },
+    {
+      "check": "land watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 457224, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "part water present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "water extruder == 2",
+      "passed": true,
+      "detail": "2"
+    },
+    {
+      "check": "water color == #2F6FB3",
+      "passed": true,
+      "detail": "#2F6FB3"
+    },
+    {
+      "check": "water STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "11628 == 11628"
+    },
+    {
+      "check": "water watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 34884, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "part buildings present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "buildings extruder == 3",
+      "passed": true,
+      "detail": "3"
+    },
+    {
+      "check": "buildings color == #E8E8E8",
+      "passed": true,
+      "detail": "#E8E8E8"
+    },
+    {
+      "check": "buildings STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "88 == 88"
+    },
+    {
+      "check": "buildings watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 264, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "part roads present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "roads extruder == 4",
+      "passed": true,
+      "detail": "4"
+    },
+    {
+      "check": "roads color == #4A4A4A",
+      "passed": true,
+      "detail": "#4A4A4A"
+    },
+    {
+      "check": "roads STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "15204 == 15204"
+    },
+    {
+      "check": "roads watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 45612, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "no fifth part/color",
+      "passed": true,
+      "detail": "['buildings', 'land', 'roads', 'water']"
+    },
+    {
+      "check": "long side == 150 mm",
+      "passed": true,
+      "detail": "[150.    139.893  31.282]"
+    },
+    {
+      "check": "fits 256x256 plate",
+      "passed": true,
+      "detail": "[150.    139.893  31.282]"
+    },
+    {
+      "check": "build item transform present",
+      "passed": true,
+      "detail": "1 0 0 0 1 0 0 0 1 53.0000 58.0537 0"
+    },
+    {
+      "check": "centered on plate (128,128)",
+      "passed": true,
+      "detail": "center=(128.000,128.000)"
+    },
+    {
+      "check": "original four-format products untouched",
+      "passed": true,
+      "detail": "['out/pushihe-terrain.3mf', 'out/pushihe-terrain.glb', 'out/pushihe-terrain.obj', 'out/pushihe-terrain.stl']"
+    },
+    {
+      "check": "five source structures including upper dam",
+      "passed": true,
+      "detail": "features=5, solids=5"
+    },
+    {
+      "check": "upper dam footprint scale is 1.0",
+      "passed": true,
+      "detail": "1.0"
+    },
+    {
+      "check": "other four structures retain footprint scale 3.0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "building STL has five disconnected solids",
+      "passed": true,
+      "detail": "5"
+    },
+    {
+      "check": "upper dam true-scale plan size preserved",
+      "passed": true,
+      "detail": "expected XY diagonal=18.664 mm; components=[{'triangles': 12, 'size_mm': [4.948999881744385, 13.043999671936035, 5.360000133514404], 'xy_diagonal_mm': 13.952}, {'triangles': 20, 'size_mm': [17.6560001373291, 20.832000732421875, 9.102999687194824], 'xy_diagonal_mm': 27.308}, {'triangles': 12, 'size_mm': [5.375, 17.87700080871582, 4.757999897003174], 'xy_diagonal_mm': 18.667}, {'triangles': 12, 'size_mm': [3.753000020980835, 3.328000068664551, 2.2239999771118164], 'xy_diagonal_mm': 5.016}, {'triangles': 32, 'size_mm': [7.620999813079834, 7.456999778747559, 3.378999948501587], 'xy_diagonal_mm': 10.663}]"
+    }
+  ]
+}

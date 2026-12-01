@@ -1,0 +1,40 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "source": "OpenStreetMap way/1019397031",
+        "height_m": 6,
+        "osm_id": 1019397031
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.6840256,
+              40.419945
+            ],
+            [
+              124.6841772,
+              40.420117
+            ],
+            [
+              124.684601,
+              40.4199006
+            ],
+            [
+              124.6844494,
+              40.4197285
+            ],
+            [
+              124.6840256,
+              40.419945
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

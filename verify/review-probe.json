@@ -1,0 +1,135 @@
+{
+  "glb": {
+    "version": 2,
+    "nChunks": 2,
+    "meshes": 1,
+    "vertices": 266233,
+    "triangles": 528374,
+    "bboxMinM": [
+      -0.075,
+      -0.007,
+      -0.064575
+    ],
+    "bboxMaxM": [
+      0.075,
+      0.013522,
+      0.064575
+    ],
+    "embeddedImage": {
+      "mime": "image/jpeg",
+      "bytes": 293001
+    },
+    "hasUV": true,
+    "materials": 1,
+    "accessors": 4
+  },
+  "elevation": {
+    "min": 26,
+    "max": 708.23,
+    "maxAt": {
+      "lon": 124.694907,
+      "lat": 40.403465
+    },
+    "minAt": {
+      "lon": 124.732823,
+      "lat": 40.382961
+    },
+    "modelBounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ]
+  },
+  "satellite": {
+    "file": "out/textures/pushihe-terrain-satellite.jpg",
+    "width": 1058,
+    "height": 917,
+    "format": "jpeg",
+    "globalLumaMean": 44.186327,
+    "globalLumaStd": 18.246648,
+    "upperReservoir@124.69972,40.4205": {
+      "rgb": [
+        21,
+        35,
+        24
+      ],
+      "localLumaStd": 24.820111
+    },
+    "lowerReservoir@124.65255,40.40454": {
+      "rgb": [
+        60,
+        69,
+        50
+      ],
+      "localLumaStd": 36.993516
+    },
+    "mountainLand@124.6949,40.4035": {
+      "rgb": [
+        20,
+        35,
+        18
+      ],
+      "localLumaStd": 1.757805
+    },
+    "plainLand@124.6523,40.4350": {
+      "rgb": [
+        19,
+        39,
+        28
+      ],
+      "localLumaStd": 3.45827
+    }
+  },
+  "renderHero": {
+    "width": 1600,
+    "height": 1000,
+    "lumaMean": 40.12771700827902,
+    "lumaStd": 19.27177123951661,
+    "nonBgFraction": 0.45089125
+  },
+  "viewer": {
+    "stats": {
+      "vertices": 266233,
+      "triangles": 528374,
+      "zScale": 1.4,
+      "style": "satellite",
+      "contours": false
+    },
+    "drawCalls": 1,
+    "legendBands": 0,
+    "styleButtons": [
+      "卫星贴图",
+      "自然地形",
+      "海拔分带",
+      "单色打印"
+    ],
+    "screenshot": {
+      "width": 1600,
+      "height": 1000,
+      "lumaMean": 74.39609108670791,
+      "lumaStd": 47.16470469842209,
+      "nonBgFraction": 0.455006875
+    },
+    "screenshotPath": "verify/render-review-viewer.png",
+    "screenshotSatellite": {
+      "width": 1600,
+      "height": 1000,
+      "lumaMean": 40.12771700827902,
+      "lumaStd": 19.27177123951661,
+      "nonBgFraction": 0.45089125
+    },
+    "screenshotSatellitePath": "verify/render-review-viewer-satellite.png",
+    "external": [],
+    "pageErrors": [],
+    "failedLocal": [],
+    "localRequests": [
+      "viewer/index.html",
+      "viewer/bundle.js",
+      "viewer/data/dem.json",
+      "viewer/data/manifest.json",
+      "viewer/data/dem.f32",
+      "viewer/data/satellite.jpg"
+    ]
+  }
+}

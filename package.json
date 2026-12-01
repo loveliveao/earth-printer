@@ -1,0 +1,21 @@
+{
+  "name": "pushihe-terrain",
+  "private": true,
+  "type": "module",
+  "description": "Pushihe (Liaoning) pumped-storage real 3D terrain: DEM + Sentinel-2 texture, GLB/STL/OBJ/3MF export, offline three.js viewer",
+  "scripts": {
+    "acquire": "node scripts/acquire-data.mjs",
+    "verify:data": "node scripts/verify-data.mjs",
+    "build": "node scripts/build-terrain.mjs",
+    "render": "node scripts/render.mjs",
+    "verify": "node scripts/verify-outputs.mjs",
+    "verify:determinism": "node scripts/verify-outputs.mjs --check-determinism"
+  },
+  "dependencies": {
+    "esbuild": "^0.27.2",
+    "geotiff": "^2.1.3",
+    "puppeteer-core": "^24.10.0",
+    "sharp": "^0.34.5",
+    "three": "^0.180.0"
+  }
+}

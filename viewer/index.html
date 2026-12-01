@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>蒲石河 3D 地形 · 离线查看器</title>
+<style>
+  :root { --accent:#2fae8e; --bg:#282c34; --panel:#1f232bcc; --text:#e6e9ef; --muted:#9aa4b2; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif; overflow:hidden; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  .panel { position:absolute; background:var(--panel); backdrop-filter:blur(8px);
+    border:1px solid #ffffff14; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.65; }
+  #title { top:16px; left:16px; max-width:420px; }
+  #title h1 { margin:0 0 2px; font-size:17px; font-weight:600; letter-spacing:.5px; }
+  #title .sub { color:var(--muted); font-size:12px; }
+  #title .sub b { color:var(--accent); font-weight:500; }
+  #controls { top:16px; right:16px; width:246px; }
+  #controls h2 { margin:0 0 8px; font-size:12px; color:var(--muted); font-weight:500; letter-spacing:1px; }
+  .group { margin-bottom:12px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  button, select { background:#31363f; color:var(--text); border:1px solid #ffffff1a; border-radius:7px;
+    padding:5px 9px; font-size:12px; cursor:pointer; font-family:inherit; }
+  button:hover { border-color:var(--accent); }
+  button.active { background:var(--accent); border-color:var(--accent); color:#08281f; font-weight:600; }
+  label.inline { display:flex; align-items:center; gap:6px; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  #stats { left:16px; bottom:56px; min-width:250px; font-variant-numeric:tabular-nums; }
+  #stats div { display:flex; justify-content:space-between; gap:18px; }
+  #stats span:last-child { color:var(--accent); }
+  #legend { right:16px; bottom:56px; width:246px; }
+  .band { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); }
+  .band i { width:16px; height:10px; border-radius:2px; display:inline-block; }
+  #credits { position:absolute; left:0; right:0; bottom:0; padding:8px 16px; font-size:11px; color:var(--muted);
+    background:#1c1f26ee; border-top:1px solid #ffffff10; line-height:1.5; }
+  #credits b { color:#c9d1d9; font-weight:500; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); z-index:10; color:var(--accent); font-size:14px; letter-spacing:2px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading">正在加载本地 DEM 与卫星贴图…</div>
+
+<div class="panel" id="title">
+  <h1>辽宁蒲石河抽水蓄能 · 真实 3D 地形</h1>
+  <div class="sub">Copernicus GLO-30 DEM（30 m） + <b>Sentinel-2 L2A</b> 真彩色（10 m）<br/>
+  宽甸满族自治县 · 124.6225–124.7475°E / 40.3697–40.4522°N<br/>
+  精度上限：30 m 高程网格 / 10 m 影像，仅供可视化，非工程测量成果。</div>
+</div>
+
+<div class="panel" id="controls">
+  <h2>样式 / STYLE</h2>
+  <div class="group row" id="styles">
+    <button data-style="satellite" class="active">卫星贴图</button>
+    <button data-style="natural">自然地形</button>
+    <button data-style="elevation">海拔分带</button>
+    <button data-style="mono">单色打印</button>
+  </div>
+  <h2>等高线 / CONTOURS</h2>
+  <div class="group">
+    <label class="inline"><input type="checkbox" id="contourToggle"/> 叠加等高线（Aira 无此功能，本项目增强）</label>
+    <div class="row" style="margin-top:6px">
+      <select id="contourInterval"><option value="25">25 m 间距</option><option value="50" selected>50 m 间距</option><option value="100">100 m 间距</option></select>
+    </div>
+  </div>
+  <h2>垂直夸张 / Z-SCALE <span id="zScaleValue" style="color:var(--accent)">1.40×</span></h2>
+  <div class="group"><input type="range" id="zScale" min="0.2" max="3.6" step="0.05" value="1.4"/></div>
+  <h2>视角 / VIEW</h2>
+  <div class="group row">
+    <button id="viewHero" class="active">透视</button>
+    <button id="viewTop">俯视</button>
+    <button id="viewReset">重置</button>
+  </div>
+  <div class="sub" style="color:var(--muted);font-size:11px">左键旋转 · 右键平移 · 滚轮缩放</div>
+</div>
+
+<div class="panel" id="stats"></div>
+<div class="panel" id="legend"></div>
+
+<div id="credits">
+  <b>数据署名：</b>DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+  影像 Contains modified Copernicus Sentinel data 2024（Sentinel-2 L2A TCI，S2A_51TXE_20240827，经 Earth Search / AWS Open Data 获取）。
+  <b>渲染：</b>three.js 本地打包，完全离线，无任何外部请求 · 与 Aira 无关的独立复刻实现。
+</div>
+<script src="bundle.js"></script>
+</body>
+</html>

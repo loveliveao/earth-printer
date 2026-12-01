@@ -1,0 +1,226 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "下游坝体",
+        "source": "OSM",
+        "source_id": "way/672450878",
+        "height_m": 20.0,
+        "height_note": "OSM dam way buffered to a 24 m crest; flat-crest style; height_m ignored",
+        "print_footprint_scale": 3.0,
+        "print_style": "flat_crest",
+        "area_m2_approx": 4024.4,
+        "note": "非测绘成果；地下厂房/输水管道不进入地表模型"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.65103924201937,
+              40.38790112563667
+            ],
+            [
+              124.65055484201936,
+              40.389371425636675
+            ],
+            [
+              124.65082935798064,
+              40.389424574363325
+            ],
+            [
+              124.65131375798065,
+              40.387954274363324
+            ],
+            [
+              124.65103924201937,
+              40.38790112563667
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "下水库坝体",
+        "source": "OSM",
+        "source_id": "way/672451672",
+        "height_m": 20.0,
+        "height_note": "OSM dam way buffered to a 24 m crest; flat-crest style; height_m ignored",
+        "print_footprint_scale": 3.0,
+        "print_style": "flat_crest",
+        "area_m2_approx": 7972.0,
+        "note": "非测绘成果；地下厂房/输水管道不进入地表模型"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.65366793454814,
+              40.405745004332076
+            ],
+            [
+              124.65390886545185,
+              40.40563099566792
+            ],
+            [
+              124.65312626545186,
+              40.40465909566792
+            ],
+            [
+              124.65311719475066,
+              40.40464912668678
+            ],
+            [
+              124.65310672677175,
+              40.40463999778397
+            ],
+            [
+              124.65140352677176,
+              40.40331259778397
+            ],
+            [
+              124.65120167322826,
+              40.40346480221603
+            ],
+            [
+              124.65289370220117,
+              40.40478349600339
+            ],
+            [
+              124.65366793454814,
+              40.405745004332076
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "上水库坝体",
+        "source": "OSM",
+        "source_id": "way/956430432",
+        "height_m": 20.0,
+        "height_note": "OSM dam way buffered to a 24 m crest; flat-crest style; height_m ignored",
+        "print_footprint_scale": 1.0,
+        "print_style": "flat_crest",
+        "area_m2_approx": 17060.2,
+        "note": "非测绘成果；地下厂房/输水管道不进入地表模型"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.7022513877889,
+              40.416232462761904
+            ],
+            [
+              124.70445078778889,
+              40.42243606276191
+            ],
+            [
+              124.7047240122111,
+              40.42237913723809
+            ],
+            [
+              124.70252461221112,
+              40.41617553723808
+            ],
+            [
+              124.7022513877889,
+              40.416232462761904
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "OSM 建筑",
+        "source": "OSM",
+        "source_id": "way/1019397031",
+        "height_m": 4.0,
+        "height_note": "height_m=4 reduced from 6; footprint_scale 1.5, print assumptions",
+        "print_footprint_scale": 1.5,
+        "print_style": "building",
+        "area_m2_approx": 991.0,
+        "note": "非测绘成果；地下厂房/输水管道不进入地表模型"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.6841772,
+              40.420117
+            ],
+            [
+              124.684601,
+              40.4199006
+            ],
+            [
+              124.6844494,
+              40.4197285
+            ],
+            [
+              124.6840256,
+              40.419945
+            ],
+            [
+              124.6841772,
+              40.420117
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "开关站 (power=substation)",
+        "source": "OSM",
+        "source_id": "way/1019397032",
+        "height_m": 3.0,
+        "height_note": "height_m=3 reduced from 5; footprint_scale 1.5, print assumptions",
+        "print_footprint_scale": 1.5,
+        "print_style": "building",
+        "area_m2_approx": 4967.3,
+        "note": "非测绘成果；地下厂房/输水管道不进入地表模型"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124.6848822,
+              40.4198856
+            ],
+            [
+              124.6844497,
+              40.4193801
+            ],
+            [
+              124.6837136,
+              40.4197451
+            ],
+            [
+              124.684146,
+              40.4202506
+            ],
+            [
+              124.6848822,
+              40.4198856
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

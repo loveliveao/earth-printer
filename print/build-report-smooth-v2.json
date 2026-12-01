@@ -1,0 +1,339 @@
+{
+  "model": "pushihe-terrain-4color-smooth-v2",
+  "version": "smooth-v2",
+  "bbox_wsen": [
+    124.643,
+    40.383,
+    124.712,
+    40.432
+  ],
+  "bbox_area_km2": 31.832,
+  "dem": {
+    "rows": 373,
+    "cols": 400,
+    "dem_min_m": 30.0,
+    "dem_max_m": 706.8926391601562,
+    "source_file": "data/dem/dem.f32",
+    "source_bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "resampling": "bilinear, row 0 = north"
+  },
+  "print": {
+    "width_mm": 150.0,
+    "depth_mm": 139.89264887072463,
+    "base_mm": 7.0,
+    "relief_mm": 24.3310604095459,
+    "height_mm": 31.3310604095459,
+    "min_elev_m": 30.0,
+    "max_elev_m": 706.8926391601562,
+    "plan_scale": "1:38,948",
+    "exaggeration": 1.4,
+    "rows": 373,
+    "cols": 400
+  },
+  "thresholds_m": {
+    "low_max": 100.0,
+    "high_min": 450.0
+  },
+  "palette": [
+    {
+      "slot": 1,
+      "name": "Terrain_Low",
+      "color": "#1A1A1A",
+      "role": "black"
+    },
+    {
+      "slot": 2,
+      "name": "Terrain_Mid",
+      "color": "#8A9096",
+      "role": "mid grey"
+    },
+    {
+      "slot": 3,
+      "name": "Terrain_High",
+      "color": "#C9CDD1",
+      "role": "light grey >=450 m"
+    },
+    {
+      "slot": 4,
+      "name": "Water",
+      "color": "#2F76B5",
+      "role": "blue"
+    }
+  ],
+  "band_stats": [
+    {
+      "color_index": 0,
+      "color": "#1A1A1A",
+      "label": "black",
+      "top_triangles": 52040,
+      "fraction_percent": 17.5304
+    },
+    {
+      "color_index": 1,
+      "color": "#8A9096",
+      "label": "mid grey",
+      "top_triangles": 194550,
+      "fraction_percent": 65.5368
+    },
+    {
+      "color_index": 2,
+      "color": "#C9CDD1",
+      "label": "light grey >=450 m",
+      "top_triangles": 31936,
+      "fraction_percent": 10.7581
+    },
+    {
+      "color_index": 3,
+      "color": "#2F76B5",
+      "label": "blue",
+      "top_triangles": 18330,
+      "fraction_percent": 6.1747
+    }
+  ],
+  "water": {
+    "upper": {
+      "level_m": 382.0,
+      "vertices": 1592,
+      "ndwi_threshold": 0.1,
+      "clean": {
+        "pixels_before": 1591,
+        "pixels_after": 1592,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 0.446
+    },
+    "lower": {
+      "level_m": 59.0,
+      "vertices": 8117,
+      "clean": {
+        "pixels_before": 8091,
+        "pixels_after": 8117,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 2.276
+    }
+  },
+  "water_flatness": {
+    "water_triangle_count": 18330,
+    "water_vertex_z_min_mm": 8.0424,
+    "water_vertex_z_max_mm": 19.6527,
+    "expected_upper_z_mm": 19.6527,
+    "expected_lower_z_mm": 8.0424
+  },
+  "structures": [
+    {
+      "source_id": "way/672450878",
+      "name": "下游坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 34.04,
+      "ground_max_m": 40.1,
+      "crest_m": 52.1,
+      "crest_basis": "local ground max 40.1 m + 12 m (no water within 500 m)",
+      "nearest_water_distance_m": 1593.1,
+      "z_bottom_mm": 6.845,
+      "z_top_mm": 7.794,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/672451672",
+      "name": "下水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 59.22,
+      "ground_max_m": 90.44,
+      "crest_m": 70.1,
+      "crest_basis": "authoritative print_crest_m override 70.1 m",
+      "nearest_water_distance_m": 0.0,
+      "z_bottom_mm": 7.75,
+      "z_top_mm": 8.441,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/956430432",
+      "name": "上水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 388.74,
+      "ground_max_m": 397.18,
+      "crest_m": 394.0,
+      "crest_basis": "near water 上水库 min 382.0 m + 12 m",
+      "nearest_water_distance_m": 9.0,
+      "z_bottom_mm": 19.595,
+      "z_top_mm": 20.084,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/1019397031",
+      "name": "OSM 建筑",
+      "style": "building prism",
+      "height_m": 4.0,
+      "footprint_scale": 1.5,
+      "footprint_scale_note": "print exaggeration, not surveyed"
+    },
+    {
+      "source_id": "way/1019397032",
+      "name": "开关站 (power=substation)",
+      "style": "building prism",
+      "height_m": 3.0,
+      "footprint_scale": 1.5,
+      "footprint_scale_note": "print exaggeration, not surveyed"
+    }
+  ],
+  "road_lines": 30,
+  "road_solids": 4,
+  "objects_single": {
+    "name": "Pushihe_Terrain_4Color",
+    "vertices": 167611,
+    "triangles": 335186,
+    "colors": {
+      "black": 90282,
+      "mid grey": 194550,
+      "light grey >=450 m": 32024,
+      "blue": 18330
+    },
+    "bounds_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bounds_max_mm": [
+      150.0,
+      139.8927,
+      31.3311
+    ]
+  },
+  "objects_parts": [
+    {
+      "name": "Terrain",
+      "vertices": 150743,
+      "triangles": 301482,
+      "colors": {
+        "black": 56666,
+        "mid grey": 194550,
+        "light grey >=450 m": 31936,
+        "blue": 18330
+      },
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        139.8927,
+        31.3311
+      ]
+    },
+    {
+      "name": "Buildings",
+      "vertices": 52,
+      "triangles": 88,
+      "colors": {
+        "black": 0,
+        "mid grey": 0,
+        "light grey >=450 m": 88,
+        "blue": 0
+      },
+      "bounds_min_mm": [
+        16.4236,
+        13.9879,
+        6.8453
+      ],
+      "bounds_max_mm": [
+        134.1826,
+        112.5801,
+        20.0841
+      ]
+    },
+    {
+      "name": "Roads",
+      "vertices": 16816,
+      "triangles": 33616,
+      "colors": {
+        "black": 33616,
+        "mid grey": 0,
+        "light grey >=450 m": 0,
+        "blue": 0
+      },
+      "bounds_min_mm": [
+        9.414,
+        0.0501,
+        6.718
+      ],
+      "bounds_max_mm": [
+        149.9499,
+        139.8425,
+        21.167
+      ]
+    }
+  ],
+  "3mf_single": {
+    "path": "out/pushihe-terrain-4color-smooth-v2.3mf",
+    "bytes": 4071755,
+    "sha256": "10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b"
+  },
+  "3mf_parts": {
+    "path": "out/pushihe-terrain-4color-smooth-v2-parts.3mf",
+    "bytes": 4070534,
+    "sha256": "fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877"
+  },
+  "protected_before": {
+    "out/pushihe-terrain-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/pushihe-terrain.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/pushihe-terrain.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "preview": "out/pushihe-terrain-4color-smooth-v2-preview.png",
+  "preview_bytes": 954101,
+  "protected_after": {
+    "out/pushihe-terrain-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/pushihe-terrain.3mf": {
+      "bytes": 6154069,
+      "sha256": "05d68ffab9f46f88b6e52f3b0f2792a1f1b45a52913d003794e4d0e1d00ff3c2"
+    },
+    "out/pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/pushihe-terrain.obj": {
+      "bytes": 53036200,
+      "sha256": "1b6667616acae7873c4b279a139f5c8776234181d7faf1e4bd32d06d54eea1fb"
+    },
+    "out/pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "ab7ac28ede4b64bef2be498a68d2e09b56de7fb782370ca31d3b14bb980b461c"
+    }
+  },
+  "protected_unchanged": true,
+  "elapsed_s": 30.8
+}

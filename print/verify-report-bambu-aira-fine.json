@@ -1,0 +1,133 @@
+{
+  "source": "/workspace/VibeCoding/pushihe-terrain/out/pushihe-terrain-4color-bwgb-bambu-fine.3mf",
+  "files": {
+    "pushihe-terrain-4color-bambu-aira-parts-fine.3mf": {
+      "bytes": 7166205,
+      "sha256": "41677d0b6ee48a8f636837d9f85e1c9016bb049eb936d4a7a6ca30432395d757",
+      "zip_entries": [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "3D/3dmodel.model"
+      ],
+      "objects": [
+        {
+          "name": "Terrain",
+          "id": "3",
+          "pid": 2,
+          "pindex": -1,
+          "vertices": 308296,
+          "triangles": 616556,
+          "max_vertex_delta_vs_source": 0.0,
+          "ok": true,
+          "object_level_color": false,
+          "colors": {
+            "#1A1A1AFF": 141452,
+            "#8A9096FF": 384668,
+            "#F2F2F2FF": 90436
+          },
+          "volume_color_data_entries": 1
+        },
+        {
+          "name": "Water",
+          "id": "4",
+          "pid": 2,
+          "pindex": 3,
+          "vertices": 21992,
+          "triangles": 43984,
+          "max_vertex_delta_vs_source": 0.0,
+          "ok": true,
+          "object_level_color": true,
+          "colors": {
+            "#2F76B5FF": 43984
+          },
+          "volume_color_data_entries": 1
+        },
+        {
+          "name": "Buildings",
+          "id": "5",
+          "pid": 2,
+          "pindex": 2,
+          "vertices": 52,
+          "triangles": 88,
+          "max_vertex_delta_vs_source": 0.0,
+          "ok": true,
+          "object_level_color": true,
+          "colors": {
+            "#F2F2F2FF": 88
+          },
+          "volume_color_data_entries": 1
+        },
+        {
+          "name": "Roads",
+          "id": "6",
+          "pid": 2,
+          "pindex": 0,
+          "vertices": 16722,
+          "triangles": 33424,
+          "max_vertex_delta_vs_source": 0.0,
+          "ok": true,
+          "object_level_color": true,
+          "colors": {
+            "#1A1A1AFF": 33424
+          },
+          "volume_color_data_entries": 1
+        }
+      ],
+      "bbox_mm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          150.0,
+          139.8927,
+          31.3311
+        ]
+      },
+      "total_triangles": 694052
+    },
+    "pushihe-terrain-4color-bambu-aira-single-fine.3mf": {
+      "bytes": 7169984,
+      "sha256": "1bb3b832dee44c0357248f7e7bc179280cecdc6ea13514989be86b30004ab11d",
+      "zip_entries": [
+        "[Content_Types].xml",
+        "_rels/.rels",
+        "3D/3dmodel.model"
+      ],
+      "objects": [
+        {
+          "name": "Terrain",
+          "id": "3",
+          "pid": 2,
+          "pindex": -1,
+          "vertices": 347062,
+          "triangles": 694052,
+          "max_vertex_delta_vs_source": 0.0,
+          "ok": true,
+          "object_level_color": false,
+          "colors": {
+            "#1A1A1AFF": 174876,
+            "#8A9096FF": 384668,
+            "#F2F2F2FF": 90524,
+            "#2F76B5FF": 43984
+          },
+          "volume_color_data_entries": 1
+        }
+      ],
+      "bbox_mm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          150.0,
+          139.8927,
+          31.3311
+        ]
+      },
+      "total_triangles": 694052
+    }
+  }
+}

@@ -1,0 +1,399 @@
+{
+  "generatedAt": "2026-11-30T03:34:19.115Z",
+  "overall": "PASS",
+  "passed": 15,
+  "total": 15,
+  "failed": [],
+  "env": {
+    "node": "v24.22.3",
+    "chrome": "/usr/local/bin/chromium-docker",
+    "platform": "linux"
+  },
+  "buildExit": 0,
+  "buildDur": 137,
+  "inventory": {
+    "pushihe-terrain.glb": 15154992,
+    "pushihe-terrain-palettes.glb": 18056644,
+    "pushihe-terrain.stl": 26418784,
+    "pushihe-terrain.obj": 53036200,
+    "pushihe-terrain.mtl": 200,
+    "pushihe-terrain.3mf": 6154069,
+    "textures/pushihe-terrain-satellite.jpg": 293001,
+    "terrain-manifest.json": 5094
+  },
+  "results": [
+    {
+      "id": "A1",
+      "name": "干净 out/ 复跑 build-terrain.mjs 成功，产物清单完整",
+      "status": "PASS",
+      "evidence": "build exit=0 用时=137s；产物 8/8 存在且非空",
+      "data": {
+        "inventory": {
+          "pushihe-terrain.glb": 15154992,
+          "pushihe-terrain-palettes.glb": 18056644,
+          "pushihe-terrain.stl": 26418784,
+          "pushihe-terrain.obj": 53036200,
+          "pushihe-terrain.mtl": 200,
+          "pushihe-terrain.3mf": 6154069,
+          "textures/pushihe-terrain-satellite.jpg": 293001,
+          "terrain-manifest.json": 5094
+        },
+        "buildExit": 0,
+        "buildDur": 137
+      }
+    },
+    {
+      "id": "A2",
+      "name": "out/ 各产物字节数与 sha256 与 manifest 一致",
+      "status": "PASS",
+      "evidence": "7 个文件逐一校验 bytes+sha256 全部一致",
+      "data": {
+        "hashMismatch": []
+      }
+    },
+    {
+      "id": "B1",
+      "name": "GLB magic/版本/chunk 结构 + accessor 边界 + POSITION 无 NaN/Inf",
+      "status": "PASS",
+      "evidence": "glTF2.0；chunks=2；顶点=266233 三角形=528374；POSITION accessor min/max 与实测一致=true；NaN=0；maxIndex=266232<266233",
+      "data": {
+        "vCount": 266233,
+        "tCount": 528374,
+        "chunks": [
+          2016,
+          15152948
+        ],
+        "bbox": {
+          "min": [
+            -0.07500000298023224,
+            -0.007000000216066837,
+            -0.0645749494433403
+          ],
+          "max": [
+            0.07500000298023224,
+            0.013522056862711906,
+            0.0645749494433403
+          ],
+          "nan": 0
+        }
+      }
+    },
+    {
+      "id": "B2",
+      "name": "GLB 内嵌贴图（JPEG）存在",
+      "status": "PASS",
+      "evidence": "images=1 mime=image/jpeg bufferView字节=293001",
+      "data": {
+        "images": [
+          "image/jpeg"
+        ]
+      }
+    },
+    {
+      "id": "B3",
+      "name": "palettes GLB 含 COLOR_0 顶点色且值域∈[0,1]",
+      "status": "PASS",
+      "evidence": "COLOR_0 值域 [0.06498, 0.901434]，顶点 266233",
+      "data": {
+        "colorRange": [
+          0.06498037278652191,
+          0.9014337062835693
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "name": "STL 二进制结构：84+50n 字节一致、无 NaN/Inf",
+      "status": "PASS",
+      "evidence": "三角形=528374；期望字节=26418784 实际=26418784；NaN=0；bbox(min)=-75,-7,-64.57 bbox(max)=75,13.52,64.57（mm）",
+      "data": {
+        "tri": 528374,
+        "header": "pushihe-terrain | Copernicus GLO-30 DEM + Sentinel-2 L2A | units: millimeter | z",
+        "min": [
+          -75,
+          -7,
+          -64.574951171875
+        ],
+        "max": [
+          75,
+          13.522056579589844,
+          64.574951171875
+        ],
+        "nan": 0
+      }
+    },
+    {
+      "id": "D1",
+      "name": "OBJ v/vt/vn/f 计数一致、面索引在 [1,v] 内、无 NaN",
+      "status": "PASS",
+      "evidence": "v=266233 vt=266233 vn=266233 f=528374；索引范围 [1,266233]，越界/坏面=0 NaN=0",
+      "data": {
+        "v": 266233,
+        "vt": 266233,
+        "vn": 266233,
+        "f": 528374,
+        "maxIdx": 266233,
+        "badFace": 0
+      }
+    },
+    {
+      "id": "D2",
+      "name": "OBJ 引用 MTL 与贴图文件存在",
+      "status": "PASS",
+      "evidence": "mtllib=pushihe-terrain.mtl(存在=true) map_Kd(MTL内)=textures/pushihe-terrain-satellite.jpg(存在=true)",
+      "data": {
+        "mtlExists": true,
+        "mtlMapKd": "textures/pushihe-terrain-satellite.jpg",
+        "texExists": true
+      }
+    },
+    {
+      "id": "E1",
+      "name": "3MF 合法 OPC zip（CRC 全过、mimetype stored 首项、四件套齐全）",
+      "status": "PASS",
+      "evidence": "entries=4 [mimetype, [Content_Types].xml, _rels/.rels, 3D/3dmodel.model]；CRC全部通过=true；mimetype首项stored=true；缺失=无",
+      "data": {
+        "names": [
+          "mimetype",
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "3D/3dmodel.model"
+        ],
+        "crcAllOk": true,
+        "mimetypeOk": true,
+        "missing": []
+      }
+    },
+    {
+      "id": "E2",
+      "name": "3MF 3D/3dmodel.model 可解析（XML 结构、unit、顶点/三角形计数）",
+      "status": "PASS",
+      "evidence": "unit=millimeter；vertex=266233 triangle=528374；XML良构=true",
+      "data": {
+        "unit": "millimeter",
+        "vertexCount": 266233,
+        "triXmlCount": 528374,
+        "xmlWellFormed": true
+      }
+    },
+    {
+      "id": "F1",
+      "name": "四格式几何一致：GLB↔STL(×1000) bbox、三角形/顶点数四格式一致",
+      "status": "PASS",
+      "evidence": "三角形: GLB=528374 STL=528374 3MF=528374 OBJ=528374；顶点: GLB=266233 OBJ=266233 3MF=266233；GLB↔STL bbox 最大偏差=2.98e-6 mm",
+      "data": {
+        "count": {
+          "glb": 528374,
+          "stl": 528374,
+          "tmf": 528374,
+          "obj": 528374,
+          "vCount": 266233
+        },
+        "bboxDevMm": [
+          0.0000029802322387695312,
+          2.8312206268310547e-7,
+          0.0000017285346984863281
+        ]
+      }
+    },
+    {
+      "id": "G1",
+      "name": "≥5 个独立采样点高程：COG 重采样 vs dem.f32 vs 模型，均在声明容差内",
+      "status": "PASS",
+      "evidence": "8 点；max|dem-COG|=0.000011m(≤1) max|model-dem|=0.641837m(≤15) max|model-COG|=0.641826m(≤18)；GLB→经纬度反算节点误差=5.64e-9°",
+      "data": {
+        "samples": [
+          {
+            "name": "上库水面 (OSM 956430431)",
+            "lon": 124.69972,
+            "lat": 40.4205,
+            "cog": 382,
+            "dem": 382,
+            "model": 381.999996,
+            "dDemCog": 0,
+            "dModelDem": -0.000004,
+            "dModelCog": -0.000004,
+            "ok": true
+          },
+          {
+            "name": "上库主坝 (OSM 956430432)",
+            "lon": 124.70349,
+            "lat": 40.41931,
+            "cog": 385.267817,
+            "dem": 385.267814,
+            "model": 385.329243,
+            "dDemCog": -0.000002,
+            "dModelDem": 0.061428,
+            "dModelCog": 0.061426,
+            "ok": true
+          },
+          {
+            "name": "下库坝 (OSM 672451672)",
+            "lon": 124.65255,
+            "lat": 40.40454,
+            "cog": 59,
+            "dem": 59,
+            "model": 59,
+            "dDemCog": 0,
+            "dModelDem": 0,
+            "dModelCog": 0,
+            "ok": true
+          },
+          {
+            "name": "下游堰/小孤山 (OSM 672450878)",
+            "lon": 124.65093,
+            "lat": 40.38866,
+            "cog": 33,
+            "dem": 33,
+            "model": 33.016894,
+            "dDemCog": 0,
+            "dModelDem": 0.016894,
+            "dModelCog": 0.016894,
+            "ok": true
+          },
+          {
+            "name": "蒲石河河谷 (OSM 60757790)",
+            "lon": 124.65232,
+            "lat": 40.43499,
+            "cog": 59.5,
+            "dem": 59.5,
+            "model": 59.5,
+            "dDemCog": 0,
+            "dModelDem": 0,
+            "dModelCog": 0,
+            "ok": true
+          },
+          {
+            "name": "最高点（dem.f32 argmax）",
+            "lon": 124.694861,
+            "lat": 40.403472,
+            "cog": 708.21447,
+            "dem": 708.214479,
+            "model": 707.81213,
+            "dDemCog": 0.000009,
+            "dModelDem": -0.402349,
+            "dModelCog": -0.40234,
+            "ok": true
+          },
+          {
+            "name": "西南边界附近",
+            "lon": 124.6235,
+            "lat": 40.3705,
+            "cog": 255.856522,
+            "dem": 255.856512,
+            "model": 256.498349,
+            "dDemCog": -0.000011,
+            "dModelDem": 0.641837,
+            "dModelCog": 0.641826,
+            "ok": true
+          },
+          {
+            "name": "东北边界附近",
+            "lon": 124.7465,
+            "lat": 40.4514,
+            "cog": 211.372976,
+            "dem": 211.372968,
+            "model": 210.975737,
+            "dDemCog": -0.000008,
+            "dModelDem": -0.397231,
+            "dModelCog": -0.397239,
+            "ok": true
+          }
+        ],
+        "tolerances": {
+          "TOL_DEM_COG": 1,
+          "TOL_MODEL_DEM": 15,
+          "TOL_MODEL_COG": 18
+        },
+        "maxDemCog": 0.000011,
+        "maxModelDem": 0.641837,
+        "maxModelCog": 0.641826,
+        "gridCoordErr": 5.642618816636968e-9
+      }
+    },
+    {
+      "id": "H1",
+      "name": "模型 bbox 反算经纬度 = dem bounds，且完整覆盖 aoi.geojson",
+      "status": "PASS",
+      "evidence": "模型bbox=[124.6225,40.369722,124.7475,40.452222]，dem.bounds=[124.6225,40.369722222,124.7475,40.452222222]，偏差=2.48e-9°；AOI bbox=[124.635,40.378,124.735,40.444] 覆盖=true",
+      "data": {
+        "modelBBoxLonLat": {
+          "west": 124.62249999751647,
+          "east": 124.74750000248353,
+          "south": 40.36972222082685,
+          "north": 40.452222223173145
+        },
+        "demBounds": [
+          124.6225,
+          40.369722222,
+          124.7475,
+          40.452222222
+        ],
+        "aoiBBox": [
+          124.635,
+          40.378,
+          124.735,
+          40.444
+        ],
+        "boundsErr": 2.4835316025928478e-9,
+        "contains": true
+      }
+    },
+    {
+      "id": "I1",
+      "name": "headless 打开 viewer：无 JS 错误、无失败/外部请求、canvas 有绘制",
+      "status": "PASS",
+      "evidence": "页面错误=0；本机请求=6；外部请求=0；失败请求=0；HTTP>=400=0；drawCalls=1 triangles=528374",
+      "data": {
+        "requests": [
+          "viewer/index.html",
+          "viewer/bundle.js",
+          "viewer/data/dem.json",
+          "viewer/data/manifest.json",
+          "viewer/data/dem.f32",
+          "viewer/data/satellite.jpg"
+        ],
+        "external": [],
+        "pageErrors": [],
+        "failedLocal": [],
+        "httpErrors": [],
+        "renderStats": {
+          "stats": {
+            "vertices": 266233,
+            "triangles": 528374,
+            "zScale": 1.4,
+            "style": "satellite",
+            "contours": false
+          },
+          "drawCalls": 1
+        }
+      }
+    },
+    {
+      "id": "I2",
+      "name": "viewer 截图非空白（尺寸 + 亮度方差 + 非背景像素比例）",
+      "status": "PASS",
+      "evidence": "render-independent-main.png: 1600×1000 lumaStd=19.271771 非背景像素=45.1%；render-independent-elevation.png: 1600×1000 lumaStd=47.164705 非背景=45.5%",
+      "data": {
+        "main": {
+          "width": 1600,
+          "height": 1000,
+          "channels": 3,
+          "lumaMean": 40.12771700827902,
+          "lumaStd": 19.27177123951661,
+          "nonBgFraction": 0.45089125,
+          "format": "png"
+        },
+        "alt": {
+          "width": 1600,
+          "height": 1000,
+          "channels": 3,
+          "lumaMean": 74.39609108670791,
+          "lumaStd": 47.16470469842209,
+          "nonBgFraction": 0.455006875,
+          "format": "png"
+        }
+      }
+    }
+  ]
+}

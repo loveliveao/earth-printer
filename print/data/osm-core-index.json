@@ -1,0 +1,45 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.4 2390de5a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-30T06:31:11Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "way",
+      "id": 672450877,
+      "center": {
+        "lat": 40.3708783,
+        "lon": 124.661542
+      },
+      "tags": {
+        "natural": "water",
+        "water": "river"
+      }
+    },
+    {
+      "type": "way",
+      "id": 956430431,
+      "center": {
+        "lat": 40.4204921,
+        "lon": 124.6997166
+      },
+      "tags": {
+        "natural": "water",
+        "water": "reservoir"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1019397031,
+      "center": {
+        "lat": 40.4199227,
+        "lon": 124.6843133
+      },
+      "tags": {
+        "building": "yes"
+      }
+    }
+  ]
+}

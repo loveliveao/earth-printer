@@ -1,0 +1,79 @@
+{
+  "input": {
+    "path": "out/pushihe-terrain-4color-bwgb-fine.3mf",
+    "bytes": 7002041,
+    "sha256": "1c8da09a5da84b689009f2d41ae02ea81bef4f67151167d84d310bbab20b841d"
+  },
+  "output": {
+    "path": "out/pushihe-terrain-4color-bwgb-bambu-fine.3mf",
+    "bytes": 7007298,
+    "sha256": "d9db467a81c3fbf3c618c278792f957eaedfe67f9d0577b8bebab41e15679183"
+  },
+  "colorgroup": {
+    "id": 9,
+    "colors": [
+      "#1A1A1AFF",
+      "#8A9096FF",
+      "#F2F2F2FF",
+      "#2F76B5FF"
+    ]
+  },
+  "objects": {
+    "terrain-low": {
+      "object_id": 2,
+      "pindex": 0,
+      "triangles": 141452
+    },
+    "terrain-mid": {
+      "object_id": 3,
+      "pindex": 1,
+      "triangles": 384668
+    },
+    "terrain-high": {
+      "object_id": 4,
+      "pindex": 2,
+      "triangles": 90436
+    },
+    "water": {
+      "object_id": 5,
+      "pindex": 3,
+      "triangles": 43984
+    },
+    "buildings": {
+      "object_id": 6,
+      "pindex": 2,
+      "triangles": 88
+    },
+    "roads": {
+      "object_id": 7,
+      "pindex": 0,
+      "triangles": 33424
+    }
+  },
+  "p1_coverage": {
+    "triangles": 694052,
+    "all_tagged": true
+  },
+  "geometry": {
+    "sha256_old": "0baef7b367bcc80f23ddf34c42e4bd29f0628ae1abf93c24d0c9eb9f60a4763c",
+    "sha256_new": "0baef7b367bcc80f23ddf34c42e4bd29f0628ae1abf93c24d0c9eb9f60a4763c",
+    "identical": true,
+    "bbox": {
+      "x": [
+        0.0,
+        150.0
+      ],
+      "y": [
+        0.0,
+        139.8927
+      ],
+      "z": [
+        0.0,
+        31.3311
+      ],
+      "vertices": 347062,
+      "triangles": 694052
+    }
+  },
+  "model_settings_kept": true
+}

@@ -1,0 +1,459 @@
+{
+  "passed": true,
+  "file": "out/pushihe-terrain-4color-bwgb.3mf",
+  "bytes": 1909306,
+  "sha256": "76da11e0b1d1781e8f5cafa9b190ab0c8b10083a7f45f7779cefe2307173bafb",
+  "model_size_mm": [
+    150.0,
+    139.893,
+    31.282
+  ],
+  "plate_center": [
+    128.0,
+    128.0
+  ],
+  "total_triangles": 185836,
+  "total_volume_mm3": 310923.036,
+  "band_fractions_percent": {
+    "terrain-low": 22.786,
+    "terrain-mid": 62.7627,
+    "terrain-high": 14.4513
+  },
+  "building_solids": 5,
+  "parts": [
+    {
+      "part": "terrain-low",
+      "extruder": 1,
+      "color": "#1A1A1A",
+      "triangles": 36576,
+      "vertices": 18294,
+      "volume_mm3": 39476.965,
+      "size_mm": [
+        79.146,
+        139.893,
+        10.555
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    },
+    {
+      "part": "terrain-mid",
+      "extruder": 2,
+      "color": "#8A9096",
+      "triangles": 98668,
+      "vertices": 49336,
+      "volume_mm3": 197662.781,
+      "size_mm": [
+        150.0,
+        139.893,
+        21.949
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    },
+    {
+      "part": "terrain-high",
+      "extruder": 3,
+      "color": "#F2F2F2",
+      "triangles": 23672,
+      "vertices": 11846,
+      "volume_mm3": 71950.618,
+      "size_mm": [
+        84.422,
+        136.884,
+        31.282
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    },
+    {
+      "part": "water",
+      "extruder": 4,
+      "color": "#2F76B5",
+      "triangles": 11628,
+      "vertices": 5814,
+      "volume_mm3": 873.508,
+      "size_mm": [
+        125.879,
+        80.476,
+        12.951
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    },
+    {
+      "part": "buildings",
+      "extruder": 3,
+      "color": "#F2F2F2",
+      "triangles": 88,
+      "vertices": 52,
+      "volume_mm3": 706.254,
+      "size_mm": [
+        122.55,
+        102.94,
+        17.294
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    },
+    {
+      "part": "roads",
+      "extruder": 1,
+      "color": "#1A1A1A",
+      "triangles": 15204,
+      "vertices": 7612,
+      "volume_mm3": 252.91,
+      "size_mm": [
+        140.536,
+        139.792,
+        14.463
+      ],
+      "watertight": true,
+      "duplicate_directed_edges": 0,
+      "boundary_edges": 0
+    }
+  ],
+  "v1_3mf_sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230",
+  "checks": [
+    {
+      "check": "units=millimeter",
+      "passed": true,
+      "detail": "millimeter"
+    },
+    {
+      "check": "six part material entries",
+      "passed": true,
+      "detail": "['terrain-low', 'terrain-mid', 'terrain-high', 'water', 'buildings', 'roads']"
+    },
+    {
+      "check": "palette is black/gray/white/blue",
+      "passed": true,
+      "detail": "['#1A1A1A', '#8A9096', '#F2F2F2', '#2F76B5', '#F2F2F2', '#1A1A1A']"
+    },
+    {
+      "check": "exactly four distinct colors",
+      "passed": true,
+      "detail": "['#1A1A1A', '#2F76B5', '#8A9096', '#F2F2F2']"
+    },
+    {
+      "check": "no green material",
+      "passed": true,
+      "detail": "['#1A1A1A', '#8A9096', '#F2F2F2', '#2F76B5', '#F2F2F2', '#1A1A1A']"
+    },
+    {
+      "check": "part terrain-low present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "terrain-low extruder == 1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "terrain-low color == #1A1A1A",
+      "passed": true,
+      "detail": "#1A1A1A"
+    },
+    {
+      "check": "terrain-low STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "36576 == 36576"
+    },
+    {
+      "check": "terrain-low watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 109728, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "terrain-low winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "terrain-low no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "terrain-low positive volume",
+      "passed": true,
+      "detail": "39476.965 mm3"
+    },
+    {
+      "check": "part terrain-mid present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "terrain-mid extruder == 2",
+      "passed": true,
+      "detail": "2"
+    },
+    {
+      "check": "terrain-mid color == #8A9096",
+      "passed": true,
+      "detail": "#8A9096"
+    },
+    {
+      "check": "terrain-mid STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "98668 == 98668"
+    },
+    {
+      "check": "terrain-mid watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 296004, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "terrain-mid winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "terrain-mid no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "terrain-mid positive volume",
+      "passed": true,
+      "detail": "197662.781 mm3"
+    },
+    {
+      "check": "part terrain-high present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "terrain-high extruder == 3",
+      "passed": true,
+      "detail": "3"
+    },
+    {
+      "check": "terrain-high color == #F2F2F2",
+      "passed": true,
+      "detail": "#F2F2F2"
+    },
+    {
+      "check": "terrain-high STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "23672 == 23672"
+    },
+    {
+      "check": "terrain-high watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 71016, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "terrain-high winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "terrain-high no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "terrain-high positive volume",
+      "passed": true,
+      "detail": "71950.618 mm3"
+    },
+    {
+      "check": "part water present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "water extruder == 4",
+      "passed": true,
+      "detail": "4"
+    },
+    {
+      "check": "water color == #2F76B5",
+      "passed": true,
+      "detail": "#2F76B5"
+    },
+    {
+      "check": "water STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "11628 == 11628"
+    },
+    {
+      "check": "water watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 34884, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "water winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "water no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "water positive volume",
+      "passed": true,
+      "detail": "873.508 mm3"
+    },
+    {
+      "check": "part buildings present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "buildings extruder == 3",
+      "passed": true,
+      "detail": "3"
+    },
+    {
+      "check": "buildings color == #F2F2F2",
+      "passed": true,
+      "detail": "#F2F2F2"
+    },
+    {
+      "check": "buildings STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "88 == 88"
+    },
+    {
+      "check": "buildings watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 264, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "buildings winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "buildings no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "buildings positive volume",
+      "passed": true,
+      "detail": "706.254 mm3"
+    },
+    {
+      "check": "part roads present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "roads extruder == 1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "roads color == #1A1A1A",
+      "passed": true,
+      "detail": "#1A1A1A"
+    },
+    {
+      "check": "roads STL triangle count matches 3MF",
+      "passed": true,
+      "detail": "15204 == 15204"
+    },
+    {
+      "check": "roads watertight",
+      "passed": true,
+      "detail": "{\"directed_edges\": 45612, \"duplicate_directed_edges\": 0, \"boundary_edges\": 0, \"watertight\": true}"
+    },
+    {
+      "check": "roads winding consistent",
+      "passed": true,
+      "detail": "duplicates=0"
+    },
+    {
+      "check": "roads no boundary edges",
+      "passed": true,
+      "detail": "boundary=0"
+    },
+    {
+      "check": "roads positive volume",
+      "passed": true,
+      "detail": "252.910 mm3"
+    },
+    {
+      "check": "exactly six mesh parts",
+      "passed": true,
+      "detail": "['buildings', 'roads', 'terrain-high', 'terrain-low', 'terrain-mid', 'water']"
+    },
+    {
+      "check": "long side == 150 mm",
+      "passed": true,
+      "detail": "[150.    139.893  31.282]"
+    },
+    {
+      "check": "fits 256x256 plate",
+      "passed": true,
+      "detail": "[150.    139.893  31.282]"
+    },
+    {
+      "check": "build item transform present",
+      "passed": true,
+      "detail": "1 0 0 0 1 0 0 0 1 53.0000 58.0537 0"
+    },
+    {
+      "check": "centered on plate (128,128)",
+      "passed": true,
+      "detail": "center=(128.000,128.000)"
+    },
+    {
+      "check": "original four-format products untouched",
+      "passed": true,
+      "detail": "['out/pushihe-terrain.3mf', 'out/pushihe-terrain.glb', 'out/pushihe-terrain.obj', 'out/pushihe-terrain.stl']"
+    },
+    {
+      "check": "v1 four-color 3MF untouched",
+      "passed": true,
+      "detail": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    {
+      "check": "three thresholds 100/430 m unchanged",
+      "passed": true,
+      "detail": "{'low': '<100', 'mid': '100–<430', 'high': '>=430'}"
+    },
+    {
+      "check": "band fractions recorded",
+      "passed": true,
+      "detail": "{\"terrain-low\": 22.786, \"terrain-mid\": 62.7627, \"terrain-high\": 14.4513}"
+    },
+    {
+      "check": "five source structures retained",
+      "passed": true,
+      "detail": "features=5, solids=5"
+    },
+    {
+      "check": "upper dam footprint scale 1.0 kept",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "water retained from v1 pipeline",
+      "passed": true,
+      "detail": "2568"
+    },
+    {
+      "check": "terrain bands are full columns",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "building part has five disconnected solids",
+      "passed": true,
+      "detail": "5"
+    }
+  ]
+}

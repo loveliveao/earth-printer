@@ -1,0 +1,36 @@
+# 原始下载件（大文件，不入库）：整幅 GLO-30 COG ≈47 MiB + STAC 快照
+data/source/
+
+# 依赖与构建产物
+node_modules/
+out/
+out-*/
+dist/
+
+# 调研原始取证（含第三方版权素材/公开地图 token，不入交付、不提交）
+research/_raw/
+
+# 四色打印专用大件：原始取证素材、NDWI 中间栅格、切片预览缓存
+print/research/
+print/data/ndwi/
+print/data/_vtcache/
+
+# 本地内嵌的 Python 依赖与字节码（npm run 时用 pip --target 装出来）
+print/.deps/
+__pycache__/
+*.pyc
+
+# 核验截图（可由 npm run verify 重新生成）
+verify/*.png
+
+# 与 PUSHIHE_3D_Terrain.html 内容完全一致的独立版（sha256 相同，避免重复入库）
+viewer/standalone.html
+
+# 交付包与压缩件
+*.zip
+
+# 本地临时
+*.log
+.DS_Store
+.tmp/
+.home/

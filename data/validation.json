@@ -1,0 +1,221 @@
+{
+  "status": "passed",
+  "generatedAt": "2026-11-30T02:17:59.993Z",
+  "dem": {
+    "dimensions": [
+      450,
+      297
+    ],
+    "bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "min": 26,
+    "max": 708.2249755859375,
+    "mean": 199.643,
+    "stdDev": 118.926,
+    "valid": 133650,
+    "invalid": 0,
+    "fileBytes": 534600,
+    "sourceSha256": "08aca334c2d50742d42516a46be79d670d5e7d4f0f3795df0b46faed176c8a2d"
+  },
+  "imagery": {
+    "dimensions": [
+      1058,
+      917
+    ],
+    "bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "scene": "S2A_51TXE_20240827_0_L2A",
+    "cloudCoverPercent": 0.004363,
+    "metersPerPixel": {
+      "eastWestAtCenter": 10.003,
+      "northSouth": 10.0039
+    },
+    "fileBytes": 293001,
+    "sha256": "e82eae3074a51f47920a1a6437ceac0a829e867a15e1ef08145c8a5f92ee38b4",
+    "quality": {
+      "decodedPixels": 970186,
+      "pureBlackFraction": 0,
+      "nearBlackFraction": 0,
+      "cloudLikeBrightNeutralFraction": 0.00016492,
+      "constant16x16BlockFraction": 0,
+      "note": "Cloud-like is a conservative bright/neutral pixel heuristic, not a replacement for the scene SCL cloud mask. Single-scene input has no inter-tile mosaic seams."
+    }
+  },
+  "pointChecks": [
+    {
+      "id": "upper-reservoir",
+      "longitude": 124.69972,
+      "latitude": 40.4205,
+      "glo30Meters": 382,
+      "srtm30Meters": 373,
+      "deltaMeters": 9,
+      "toleranceMeters": 25,
+      "normalWaterLevelMeters": 392,
+      "imageryPixel": {
+        "x": 653.59,
+        "y": 352.6
+      },
+      "status": "passed"
+    },
+    {
+      "id": "lower-dam-north",
+      "longitude": 124.65255,
+      "latitude": 40.40454,
+      "glo30Meters": 59,
+      "srtm30Meters": 54,
+      "deltaMeters": 5,
+      "toleranceMeters": 25,
+      "normalWaterLevelMeters": 66,
+      "imageryPixel": {
+        "x": 254.34,
+        "y": 530
+      },
+      "status": "passed"
+    },
+    {
+      "id": "lower-dam-south",
+      "longitude": 124.65093,
+      "latitude": 40.38866,
+      "glo30Meters": 33,
+      "srtm30Meters": 43,
+      "deltaMeters": -10,
+      "toleranceMeters": 25,
+      "normalWaterLevelMeters": null,
+      "imageryPixel": {
+        "x": 240.63,
+        "y": 706.5
+      },
+      "status": "passed"
+    },
+    {
+      "id": "site-ref-wiki",
+      "longitude": 124.67278,
+      "latitude": 40.4225,
+      "glo30Meters": 67.51,
+      "srtm30Meters": 81,
+      "deltaMeters": -13.49,
+      "toleranceMeters": 25,
+      "normalWaterLevelMeters": null,
+      "imageryPixel": {
+        "x": 425.57,
+        "y": 330.37
+      },
+      "status": "passed"
+    },
+    {
+      "id": "site-ref-enwiki",
+      "longitude": 124.6835889,
+      "latitude": 40.4209639,
+      "glo30Meters": 190.13,
+      "srtm30Meters": 208,
+      "deltaMeters": -17.87,
+      "toleranceMeters": 25,
+      "normalWaterLevelMeters": null,
+      "imageryPixel": {
+        "x": 517.06,
+        "y": 347.44
+      },
+      "status": "passed"
+    }
+  ],
+  "checks": [
+    {
+      "name": "DEM byte length",
+      "status": "passed",
+      "evidence": "534600 bytes; expected 534600"
+    },
+    {
+      "name": "DEM finite/nonconstant mountain terrain",
+      "status": "passed",
+      "evidence": "min=26 m, max=708.225 m, mean=199.643 m, stddev=118.926 m"
+    },
+    {
+      "name": "DEM metadata statistics match binary",
+      "status": "passed",
+      "evidence": "valid=133650, invalid=0; metadata min/max=26/708.225"
+    },
+    {
+      "name": "DEM crop contains primary AOI",
+      "status": "passed",
+      "evidence": "crop=[124.6225,40.369722222,124.7475,40.452222222]; AOI=[124.635,40.378,124.735,40.444]"
+    },
+    {
+      "name": "DEM buffer is 10–15 percent per side",
+      "status": "passed",
+      "evidence": "west/east=12.5%, south/north≈12.54%"
+    },
+    {
+      "name": "AOI and crop stay west of Yalu main channel guard",
+      "status": "passed",
+      "evidence": "AOI east=124.735, crop east=124.7475"
+    },
+    {
+      "name": "Elevation cross-check: upper-reservoir",
+      "status": "passed",
+      "evidence": "GLO-30=382 m, SRTM=373 m, delta=9 m"
+    },
+    {
+      "name": "Elevation cross-check: lower-dam-north",
+      "status": "passed",
+      "evidence": "GLO-30=59 m, SRTM=54 m, delta=5 m"
+    },
+    {
+      "name": "Elevation cross-check: lower-dam-south",
+      "status": "passed",
+      "evidence": "GLO-30=33 m, SRTM=43 m, delta=-10 m"
+    },
+    {
+      "name": "Elevation cross-check: site-ref-wiki",
+      "status": "passed",
+      "evidence": "GLO-30=67.51 m, SRTM=81 m, delta=-13.49 m"
+    },
+    {
+      "name": "Elevation cross-check: site-ref-enwiki",
+      "status": "passed",
+      "evidence": "GLO-30=190.13 m, SRTM=208 m, delta=-17.87 m"
+    },
+    {
+      "name": "JPEG dimensions match metadata",
+      "status": "passed",
+      "evidence": "1058x917, channels=3, format=jpeg"
+    },
+    {
+      "name": "DEM and imagery bounds exactly aligned",
+      "status": "passed",
+      "evidence": "[124.6225,40.369722222,124.7475,40.452222222]"
+    },
+    {
+      "name": "Imagery checksum matches metadata",
+      "status": "passed",
+      "evidence": "e82eae3074a51f47920a1a6437ceac0a829e867a15e1ef08145c8a5f92ee38b4"
+    },
+    {
+      "name": "Imagery resolution approximately 10 m/px",
+      "status": "passed",
+      "evidence": "{\"eastWestAtCenter\":10.003,\"northSouth\":10.0039}"
+    },
+    {
+      "name": "Commercially usable primary imagery source",
+      "status": "passed",
+      "evidence": "S2A_51TXE_20240827_0_L2A; cloud=0.004363%; single-scene COG"
+    },
+    {
+      "name": "No missing black image blocks",
+      "status": "passed",
+      "evidence": "{\"decodedPixels\":970186,\"pureBlackFraction\":0,\"nearBlackFraction\":0,\"cloudLikeBrightNeutralFraction\":0.00016492,\"constant16x16BlockFraction\":0,\"note\":\"Cloud-like is a conservative bright/neutral pixel heuristic, not a replacement for the scene SCL cloud mask. Single-scene input has no inter-tile mosaic seams.\"}"
+    },
+    {
+      "name": "No significant bright cloud contamination in crop",
+      "status": "passed",
+      "evidence": "bright neutral fraction=0.0165%; scene cloud cover=0.004363%"
+    }
+  ]
+}
