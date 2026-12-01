@@ -1,0 +1,352 @@
+{
+  "checks_total": 69,
+  "checks_failed": 0,
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "3mf_single exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-v5.3mf"
+    },
+    {
+      "check": "3mf_single sha256 matches report",
+      "ok": true,
+      "detail": "a2ad865f0bb71df547651849f41eda9dd5b31a53cf9b3e81d0bfe6fa44fe1481"
+    },
+    {
+      "check": "3mf_single zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_single exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_single no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single basematerials 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single colorgroup 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single palette order",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single no black in palette",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single single object only",
+      "ok": true,
+      "detail": "['Pushihe_Terrain_v5']"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v5 all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v5 pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v5 face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v5 closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v5 positive volume",
+      "ok": true,
+      "detail": "309064.074 mm3"
+    },
+    {
+      "check": "3mf_parts exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-v5-parts.3mf"
+    },
+    {
+      "check": "3mf_parts sha256 matches report",
+      "ok": true,
+      "detail": "121e2f9bb3447a97c3fb2bcfedfbe851496976aae9941a5c4e241b0840b93d69"
+    },
+    {
+      "check": "3mf_parts zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_parts exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_parts no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts basematerials 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts colorgroup 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts palette order",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts no black in palette",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts only Terrain + Dams",
+      "ok": true,
+      "detail": "['Terrain', 'Dams']"
+    },
+    {
+      "check": "3mf_parts no Roads object",
+      "ok": true,
+      "detail": "['Terrain', 'Dams']"
+    },
+    {
+      "check": "3mf_parts Terrain all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Terrain positive volume",
+      "ok": true,
+      "detail": "309048.511 mm3"
+    },
+    {
+      "check": "3mf_parts Dams all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams closed 2-manifold",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Dams positive volume",
+      "ok": true,
+      "detail": "15.563 mm3"
+    },
+    {
+      "check": "single and parts triangle counts match",
+      "ok": true,
+      "detail": "{'3mf_single': 301526, '3mf_parts': 301526}"
+    },
+    {
+      "check": "single and parts volumes match",
+      "ok": true,
+      "detail": "{'3mf_single': 309064.0741179784, '3mf_parts': 309064.0741179784}"
+    },
+    {
+      "check": "single bbox width",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single bbox depth",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single bbox height",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.33106 ]"
+    },
+    {
+      "check": "single uses all three colors",
+      "ok": true,
+      "detail": "{0: 245904, 1: 31980, 2: 23642}"
+    },
+    {
+      "check": "no out-of-range color index",
+      "ok": true,
+      "detail": "{0: 245904, 1: 31980, 2: 23642}"
+    },
+    {
+      "check": "blue triangles exist",
+      "ok": true,
+      "detail": "23642"
+    },
+    {
+      "check": "every blue triangle flat <=0.001mm",
+      "ok": true,
+      "detail": "max triangle z span 0.000000 mm"
+    },
+    {
+      "check": "blue has exactly 4 stepped water levels",
+      "ok": true,
+      "detail": "actual=[7.078, 7.339, 8.042, 19.653] expected=[7.0776, 7.339, 8.0424, 19.6527]"
+    },
+    {
+      "check": "upper reservoir blue triangles present",
+      "ok": true,
+      "detail": "3182"
+    },
+    {
+      "check": "lower reservoir blue triangles present",
+      "ok": true,
+      "detail": "15966"
+    },
+    {
+      "check": "mid river (lower dam -> downstream dam) blue triangles present",
+      "ok": true,
+      "detail": "2892"
+    },
+    {
+      "check": "downstream river (south of downstream dam) blue triangles present",
+      "ok": true,
+      "detail": "1448"
+    },
+    {
+      "check": "side and base faces are dark grey (index 0)",
+      "ok": true,
+      "detail": "total=4626, dark_grey=4626"
+    },
+    {
+      "check": "report exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "water upper level 382",
+      "ok": true,
+      "detail": "382.0"
+    },
+    {
+      "check": "water lower level 59",
+      "ok": true,
+      "detail": "59.0"
+    },
+    {
+      "check": "water levels strictly descend upper > lower > mid > bot",
+      "ok": true,
+      "detail": "{'upper': 382.0, 'lower': 59.0, 'mid_river': 39.43, 'bot_river': 32.16}"
+    },
+    {
+      "check": "roads removed from model",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "only 3 dam structures remain",
+      "ok": true,
+      "detail": "['way/672450878', 'way/672451672', 'way/956430432']"
+    },
+    {
+      "check": "tunnel outlet and switch station gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "all dams true scale 1.0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "lower dam crest 70.1 > lower water 59",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "upper dam crest near 394",
+      "ok": true,
+      "detail": "394.0"
+    },
+    {
+      "check": "downstream dam crest > mid river + 10m",
+      "ok": true,
+      "detail": "crest=51.43, mid=39.43"
+    },
+    {
+      "check": "bands sum to 100%",
+      "ok": true,
+      "detail": "[{'color_index': 0, 'color': '#4E545A', 'label': 'dark grey <450 m + shore + base', 'top_triangles': 241278, 'fraction_percent': 81.2778}, {'color_index': 1, 'color': '#C9CDD1', 'label': 'light grey >=450 m + dams', 'top_triangles': 31936, 'fraction_percent': 10.7581}, {'color_index': 2, 'color': '#2F76B5', 'label': 'blue (4 flat water levels)', 'top_triangles': 23642, 'fraction_percent': 7.9641}]"
+    },
+    {
+      "check": "protected v1/v4 outputs unchanged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "lower dam OSM length ~332m",
+      "ok": true,
+      "detail": "332.2 m"
+    }
+  ]
+}

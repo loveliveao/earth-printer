@@ -1,7 +1,7 @@
 # 蒲石河地形项目 · 沉淀与交接
 
 > 更新时间：2026-12-01  
-> 状态：**已完成并交付**。用户已确认 Bambu Studio 四色导入正常显示；`-fine` 修正山体交界马赛克、坝高与隧道口；`smooth-v2` 修正下库坝位、连续网格去马赛克、水面找平与上库环路误判；**2026-12-01 最新 `clean-v3`** 再按反馈改为山体三档灰、全模型无道路、水岸外扩护岸消除黑边。  
+> 状态：**已完成并交付**。用户已确认 Bambu Studio 多色导入正常显示；依次完成 `-fine` → `smooth-v2` → `clean-v3` → `clean-v4` → `clean-v5`；**2026-12-01 最新 `clean-v6`** 加密至 `480×448` 并引入精确 Marching-Triangles 等值线切面与共形侧壁细分，消除所有颜色交界锯齿且完整保留 3D 山体细节。  
 > 工作目录：`/workspace/VibeCoding/geo-relief`（不在工作区其他目录生成产物）。
 
 ## 1. 项目目标
@@ -24,7 +24,12 @@
 | 原始四格式模型 | [out/](../out/)：`geo-relief-pushihe.3mf / .glb / .stl / .obj + .mtl` |
 | 四色打印（satprint 原结构） | [out/geo-relief-pushihe-4color.3mf](../out/geo-relief-pushihe-4color.3mf) |
 | **Bambu Studio 四色（优先）** | [out/geo-relief-pushihe-4color-bambu-aira-single.3mf](../out/geo-relief-pushihe-4color-bambu-aira-single.3mf) |
-| **最新推荐（clean-v3，2026-12-01）** | [out/geo-relief-pushihe-4color-v3.3mf](../out/geo-relief-pushihe-4color-v3.3mf) |
+| **最新推荐（clean-v6，2026-12-01）** | [out/geo-relief-pushihe-v6.3mf](../out/geo-relief-pushihe-v6.3mf) |
+| clean-v6 备选（Terrain/Dams 2 顶层对象） | [out/geo-relief-pushihe-v6-parts.3mf](../out/geo-relief-pushihe-v6-parts.3mf) |
+| clean-v6 完整说明 | [print/README-v6.md](../print/README-v6.md) |
+| 上一版 clean-v5 | [out/geo-relief-pushihe-v5.3mf](../out/geo-relief-pushihe-v5.3mf)（[README-v5.md](../print/README-v5.md)） |
+| 上一版 clean-v4 | [out/geo-relief-pushihe-4color-v4.3mf](../out/geo-relief-pushihe-4color-v4.3mf)（[README-v4.md](../print/README-v4.md)） |
+| 上一版 clean-v3 | [out/geo-relief-pushihe-4color-v3.3mf](../out/geo-relief-pushihe-4color-v3.3mf) |
 | clean-v3 备选（Terrain/Dams 2 顶层对象） | [out/geo-relief-pushihe-4color-v3-parts.3mf](../out/geo-relief-pushihe-4color-v3-parts.3mf) |
 | clean-v3 完整说明 | [print/README-v3.md](../print/README-v3.md) |
 | 上一版 smooth-v2 | [out/geo-relief-pushihe-4color-smooth-v2.3mf](../out/geo-relief-pushihe-4color-smooth-v2.3mf) |
@@ -92,13 +97,31 @@
 - 颜色：槽1 黑 #1A1A1A <100 m + 道路；槽2 中灰 #8A9096 100–450 m；槽3 浅灰 #C9CDD1 ≥450 m + 建筑/坝；槽4 蓝 #2F76B5 水。450 m 阈值使浅灰占顶面 10.7581%。
 - 产物：out/geo-relief-pushihe-4color-smooth-v2.3mf（4,071,755 B，SHA-256 10288147fa74daba4129188ed7411e2932a5fe5062a548e65cb14df8aec9a02b）、out/geo-relief-pushihe-4color-smooth-v2-parts.3mf（4,070,534 B，SHA-256 fcf082b0492ae4aee1e17130c750f6ac472af95b67cc165f7209165c0b658877）；single 335,186 三角、309,363.756 mm³、闭合 2-流形。校验 print/verify-report-smooth-v2.json 62 项 PASS。说明书 print/README-smooth-v2.md，构建/校验脚本 print/scripts/build-smooth-v2.py、verify-smooth-v2.py。
 
-### 阶段 G：净版四色 v3（2026-12-01，最新）
+### 阶段 G：净版四色 v3（2026-12-01，上一版）
 
 - 用户反馈：山体要三个层次——黑色、深灰、浅灰；下水口、河流区域道路等**整个模型都不要道路**；水面边上全是黑色，需要修正。
 - 颜色：<100 m 纯黑 #1A1A1A；100–450 m 深灰 #4E545A；≥450 m 浅灰 #C9CDD1；水面蓝 #2F76B5。深灰取代了 v2 偏亮的 #8A9096。
 - 去道路：build-v3.py 不再生成道路；移除隧道出口 way/1019397031、开关站 way/1019397032，仅保留三座坝（DAM_IDS）。
 - 水岸：WATER_EDGE_BUFFER=1，flatten_water 用 dilate(water_id==bid,1) 将水岸 1 格压平，top_triangle_colors 把碰水体/护岸的三角形染深灰；蓝-黑共享边 0 条，3,005 个顶面三角由黑转深灰。
 - 产物：out/geo-relief-pushihe-4color-v3.3mf（3,605,662 B，SHA-256 e759bdef52ddaa7a45ecaa3cdfed4b74fcd6a6bfc5b9a65cec2c1b4f4833e33e）、out/geo-relief-pushihe-4color-v3-parts.3mf（3,605,720 B，SHA-256 e60f3de3f8f759a09d8b58da8856fdf7a4f406bb8b23107645f670ea24b702d9）；301,526 三角，顶面分色黑 16.5181% / 深灰 66.5491% / 浅灰 10.7581% / 蓝 6.1747%。校验 print/verify-report-v3.json 66 项 PASS。说明书 print/README-v3.md，脚本 print/scripts/build-v3.py、verify-v3.py。
+### 阶段 H：净版四色 v4（2026-12-01，最新）
+
+- 用户反馈：下游水面那块还有很多黑色，不应该出现，应该是水面或山体。诊断发现 v3 的 100 m 黑色阈值把下库周边大片 <100 m 宽谷底染黑（下库周边 130,399 个顶面三角中黑 28,751 个，占 22%）。
+- 修正：LOW_MAX_M 100 → 60 m；以下库水体为中心 `LOWER_BASIN_BUFFER_DEG=0.019`（约 2 km）内的 <100 m 低地强制归入深灰；水面改为按三角形质心落在水体内判蓝，不再要求三顶点全湿。几何、三座坝、无道路、水岸 1 格护岸全部沿用 v3。
+- 产物：out/geo-relief-pushihe-4color-v4.3mf（3,568,617 B，SHA-256 cfb36eb4e023e408888d3732f09d1d953eba8e817f3cc9e8de4ec3f68ad5cac2）、out/geo-relief-pushihe-4color-v4-parts.3mf（3,568,657 B，SHA-256 5ced8b3f0d2ba6c7afa82d30f2e6841f002597cf1a577a38d08bef0c41dc8981）；301,526 三角，顶面分色黑 1.8548% / 深灰 80.8473% / 浅灰 10.7581% / 蓝 6.5399%。校验 print/verify-report-v4.json 71 项 PASS，含下库多边形内顶面黑 0、1.99 km 内黑 0、远处深河道仍黑。说明书 print/README-v4.md，脚本 print/scripts/build-v4.py、verify-v4.py、package-v4.py。
+- 校验注意：单对象 3MF 除 296,856 个顶面地形三角外，还有 4,626 个 side/base 三角默认 p1=0（不可见但会被错误计入黑色统计），统计地形颜色必须只取 TOP 面。
+
+### 阶段 I：净版三色 v5（2026-12-01，最新）
+
+- 用户反馈：v4 去黑后下水库坝下游河道消失（原 `water-lower-ndwi.geojson` 只保留 NDWI 最大单连通块，被下水库坝截断导致坝下游河道从未染蓝，v3 靠 `<100 m` 黑色显形、v4 2 km 缓冲把它压成深灰）；要求补回下游河道为蓝色水体、按方案 B 两级平水，并暂时去除底部黑块与山体同色。
+- 实现：从 `NDWI > 0.05` 提取下水库坝以南经下游坝至南边界的主河道，沿下水库坝/下游坝中心线设 `DAM_CUT_BUFFER_DEG=0.00012` 切分，形成四级水平水面：上库 `382.0 m` / 下库 `59.0 m` / 中游河段 `39.43 m` / 下游河段 `32.16 m`；`flatten_water` 先平独属单水体的 1 格护岸再锁水体内部，蓝色三角需质心湿且三顶点属同一 `flat_bid`，保证 23,642 个蓝三角逐面 `z` 跨度 `0.0 mm`；下游坝顶按 `中游水位 + 12 m = 51.43 m` 衔接两级河段；底部黑块及侧壁/底板统一改深灰 `#4E545A`，整模改为 3 色 AMS（深灰/浅灰/蓝）。
+- 产物：`out/geo-relief-pushihe-v5.3mf`（3,559,170 B，SHA-256 `a2ad865f…4fe1481`）、`out/geo-relief-pushihe-v5-parts.3mf`（3,559,345 B，SHA-256 `121e2f9b…0b93d69`）；301,526 三角，顶面分色深灰 `81.2778%` / 浅灰 `10.7581%` / 蓝 `7.9641%`；独立校验 `print/verify-report-v5.json` 69 项全部 PASS，v1/v4 保护文件未变。说明见 `print/README-v5.md`，脚本 `print/scripts/build-v5.py`、`verify-v5.py`、`package-v5.py`。
+
+### 阶段 J：净版三色 v6（2026-12-01，最新，等值线切面去锯齿）
+
+- 用户反馈：锯齿防抖还能再处理，让每个颜色间过渡在保留细节的前提下更加平滑。
+- 实现：网格加密至 `480×448`（`0.313 mm/格`）；对 4 个水体平滑符号场（水库 `sigma=1.6`、河道 `sigma=1.3`）与 450 m 山体高程分色场（`sigma=2.5`，去除 `<15` 格微小孤岛）依次执行精确 Marching-Triangles 切面（`water_splits=4,214`，`elev_splits=3,246`）与共形侧壁细分；新切水岸点锁死水面 z、新切 450 m 点沿原面精确线性插值（山体 3D 细节零损失）。
+- 产物：`out/geo-relief-pushihe-v6.3mf`（5,323,177 B，SHA-256 `196302f9…823213f`）、`out/geo-relief-pushihe-v6-parts.3mf`（5,323,282 B，SHA-256 `132396c3…8a332d`）；448,758 三角，面积占比深灰 `81.38%` / 浅灰 `10.68%` / 蓝 `7.94%`，38,202 个蓝三角逐面 z 跨度 `0.0 mm`；独立校验 `print/verify-report-v6.json` 71 项全部 PASS（含闭合 2-流形、一致外法向、无退化面、自由角度边界校验）。说明见 `print/README-v6.md`，脚本 `print/scripts/build-v6.py`、`verify-v6.py`、`package-v6.py`。
 
 ## 4. 关键决策记录（以及为什么）
 
@@ -113,6 +136,8 @@
 | 导入操作 | Append，不点 Color match | Color match 会把文件颜色映射到现有耗材；默认单耗材时四色会塌缩成同色 |
 | v3 全去道路 | 不生成 roads，仅留 3 坝 | 用户明确要求模型内不要任何道路；道路是细碎薄壁，打印也易断 |
 | v3 水岸 1 格护岸 | 外扩 1 格压平并染深灰 | 纯蓝面直接贴黑山体会形成刺眼黑边；护岸让蓝面只接深灰，蓝-黑共享边 0 条 |
+| v4 黑色阈值降到 60 m | LOW_MAX_M=60，并加下库 2 km 低地抑制 | 100 m 会把下库周边大片宽谷底染黑；60 m 约等于下库水位 59 m，黑色只剩真正深河道 |
+| v4 水面按面质心判蓝 | 不要求三顶点全湿 | 三顶点判定在库内与岸线留下黑/深灰碎面与边界黑洞 |
 
 ## 5. 数据与精度基线
 

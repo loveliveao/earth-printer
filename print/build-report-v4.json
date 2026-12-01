@@ -1,0 +1,307 @@
+{
+  "model": "geo-relief-pushihe-4color-v4",
+  "version": "v4",
+  "bbox_wsen": [
+    124.643,
+    40.383,
+    124.712,
+    40.432
+  ],
+  "bbox_area_km2": 31.832,
+  "dem": {
+    "rows": 373,
+    "cols": 400,
+    "dem_min_m": 30.0,
+    "dem_max_m": 706.8926391601562,
+    "source_file": "data/dem/dem.f32",
+    "source_bounds": [
+      124.6225,
+      40.369722222,
+      124.7475,
+      40.452222222
+    ],
+    "resampling": "bilinear, row 0 = north"
+  },
+  "print": {
+    "width_mm": 150.0,
+    "depth_mm": 139.89264887072463,
+    "base_mm": 7.0,
+    "relief_mm": 24.3310604095459,
+    "height_mm": 31.3310604095459,
+    "min_elev_m": 30.0,
+    "max_elev_m": 706.8926391601562,
+    "plan_scale": "1:38,948",
+    "exaggeration": 1.4,
+    "rows": 373,
+    "cols": 400
+  },
+  "thresholds_m": {
+    "low_max": 60.0,
+    "high_min": 450.0,
+    "lower_basin_buffer_deg": 0.019
+  },
+  "palette": [
+    {
+      "slot": 1,
+      "name": "Terrain_Low",
+      "color": "#1A1A1A",
+      "role": "black <60 m deep channel, away from reservoirs"
+    },
+    {
+      "slot": 2,
+      "name": "Terrain_Mid",
+      "color": "#4E545A",
+      "role": "dark grey 60-450 m + shore + lower basin floor"
+    },
+    {
+      "slot": 3,
+      "name": "Terrain_High",
+      "color": "#C9CDD1",
+      "role": "light grey >=450 m"
+    },
+    {
+      "slot": 4,
+      "name": "Water",
+      "color": "#2F76B5",
+      "role": "blue"
+    }
+  ],
+  "band_stats": [
+    {
+      "color_index": 0,
+      "color": "#1A1A1A",
+      "label": "black <60 m deep channel, away from reservoirs",
+      "top_triangles": 5506,
+      "fraction_percent": 1.8548
+    },
+    {
+      "color_index": 1,
+      "color": "#4E545A",
+      "label": "dark grey 60-450 m + shore + lower basin floor",
+      "top_triangles": 240000,
+      "fraction_percent": 80.8473
+    },
+    {
+      "color_index": 2,
+      "color": "#C9CDD1",
+      "label": "light grey >=450 m",
+      "top_triangles": 31936,
+      "fraction_percent": 10.7581
+    },
+    {
+      "color_index": 3,
+      "color": "#2F76B5",
+      "label": "blue",
+      "top_triangles": 19414,
+      "fraction_percent": 6.5399
+    }
+  ],
+  "water": {
+    "upper": {
+      "level_m": 382.0,
+      "vertices": 1592,
+      "ndwi_threshold": 0.1,
+      "clean": {
+        "pixels_before": 1591,
+        "pixels_after": 1592,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 0.446
+    },
+    "lower": {
+      "level_m": 59.0,
+      "vertices": 8117,
+      "clean": {
+        "pixels_before": 8091,
+        "pixels_after": 8117,
+        "close_rounds": 1,
+        "smooth_sigma": 0.8
+      },
+      "polygon_area_km2": 2.276
+    }
+  },
+  "water_flatness": {
+    "water_triangle_count": 19414,
+    "water_vertex_z_min_mm": 8.0424,
+    "water_vertex_z_max_mm": 19.6527,
+    "expected_upper_z_mm": 19.6527,
+    "expected_lower_z_mm": 8.0424
+  },
+  "structures": [
+    {
+      "source_id": "way/672450878",
+      "name": "下游坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 34.04,
+      "ground_max_m": 40.1,
+      "crest_m": 52.1,
+      "crest_basis": "local ground max 40.1 m + 12 m (no water within 500 m)",
+      "nearest_water_distance_m": 1593.1,
+      "z_bottom_mm": 6.845,
+      "z_top_mm": 7.794,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/672451672",
+      "name": "下水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 59.22,
+      "ground_max_m": 90.44,
+      "crest_m": 70.1,
+      "crest_basis": "authoritative print_crest_m override 70.1 m",
+      "nearest_water_distance_m": 0.0,
+      "z_bottom_mm": 7.75,
+      "z_top_mm": 8.441,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    },
+    {
+      "source_id": "way/956430432",
+      "name": "上水库坝体",
+      "style": "flat-crest dam",
+      "height_m": 20.0,
+      "footprint_scale": 1.0,
+      "ground_min_m": 388.74,
+      "ground_max_m": 397.18,
+      "crest_m": 394.0,
+      "crest_basis": "near water 上水库 min 382.0 m + 12 m",
+      "nearest_water_distance_m": 9.0,
+      "z_bottom_mm": 19.595,
+      "z_top_mm": 20.084,
+      "note": "flat crest replaces ground.max()+height; not a surveyed crest"
+    }
+  ],
+  "roads": "removed by request",
+  "road_lines": 0,
+  "road_solids": 0,
+  "water_edge": {
+    "buffer_cells": 1
+  },
+  "objects_single": {
+    "name": "Pushihe_Terrain_4Color",
+    "vertices": 150771,
+    "triangles": 301526,
+    "colors": {
+      "black <60 m deep channel, away from reservoirs": 10132,
+      "dark grey 60-450 m + shore + lower basin floor": 240000,
+      "light grey >=450 m": 31980,
+      "blue": 19414
+    },
+    "bounds_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bounds_max_mm": [
+      150.0,
+      139.8927,
+      31.3311
+    ]
+  },
+  "objects_parts": [
+    {
+      "name": "Terrain",
+      "vertices": 150743,
+      "triangles": 301482,
+      "colors": {
+        "black <60 m deep channel, away from reservoirs": 10132,
+        "dark grey 60-450 m + shore + lower basin floor": 240000,
+        "light grey >=450 m": 31936,
+        "blue": 19414
+      },
+      "bounds_min_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_mm": [
+        150.0,
+        139.8927,
+        31.3311
+      ]
+    },
+    {
+      "name": "Dams",
+      "vertices": 28,
+      "triangles": 44,
+      "colors": {
+        "black <60 m deep channel, away from reservoirs": 0,
+        "dark grey 60-450 m + shore + lower basin floor": 0,
+        "light grey >=450 m": 44,
+        "blue": 0
+      },
+      "bounds_min_mm": [
+        16.4236,
+        13.9879,
+        6.8453
+      ],
+      "bounds_max_mm": [
+        134.1826,
+        112.5801,
+        20.0841
+      ]
+    }
+  ],
+  "3mf_single": {
+    "path": "out/geo-relief-pushihe-4color-v4.3mf",
+    "bytes": 3568617,
+    "sha256": "cfb36eb4e023e408888d3732f09d1d953eba8e817f3cc9e8de4ec3f68ad5cac2"
+  },
+  "3mf_parts": {
+    "path": "out/geo-relief-pushihe-4color-v4-parts.3mf",
+    "bytes": 3568657,
+    "sha256": "5ced8b3f0d2ba6c7afa82d30f2e6841f002597cf1a577a38d08bef0c41dc8981"
+  },
+  "protected_before": {
+    "out/geo-relief-pushihe-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.3mf": {
+      "bytes": 6154113,
+      "sha256": "84f9e9e4a925eb1fbadf66da70c9893bfc626994fdf417df131be7488ad71eb7"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.obj": {
+      "bytes": 53036222,
+      "sha256": "75f6a3dfd369c714ac5418b463ded00098ecfb3d0949cdc3c0b1c790d4fbc57e"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "5c50acda5a2f122ceb68859b337458a9e3e64c7fee6360ee1234d1fc1540f9f9"
+    }
+  },
+  "preview": "out/geo-relief-pushihe-4color-v4-preview.png",
+  "preview_bytes": 869030,
+  "protected_after": {
+    "out/geo-relief-pushihe-4color.3mf": {
+      "bytes": 1818309,
+      "sha256": "620ff130e9e1f7bd71ac204bcd5919c4efcda92c8d97fe9f582276c82774e230"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.3mf": {
+      "bytes": 6154113,
+      "sha256": "84f9e9e4a925eb1fbadf66da70c9893bfc626994fdf417df131be7488ad71eb7"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.glb": {
+      "bytes": 15154992,
+      "sha256": "f399b93e8a0195494123b43fb91fbaa489d24d359b75b7c17bbb34ba5352841b"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.obj": {
+      "bytes": 53036222,
+      "sha256": "75f6a3dfd369c714ac5418b463ded00098ecfb3d0949cdc3c0b1c790d4fbc57e"
+    },
+    "out/geo-relief-pushihe-pushihe-terrain.stl": {
+      "bytes": 26418784,
+      "sha256": "5c50acda5a2f122ceb68859b337458a9e3e64c7fee6360ee1234d1fc1540f9f9"
+    }
+  },
+  "protected_unchanged": true,
+  "elapsed_s": 20.1
+}

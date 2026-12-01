@@ -1,0 +1,362 @@
+{
+  "checks_total": 71,
+  "checks_failed": 0,
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "3mf_single exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-v6.3mf"
+    },
+    {
+      "check": "3mf_single sha256 matches report",
+      "ok": true,
+      "detail": "196302f93bc5b5349b9b42e8880a1bf88a9f1042fc3c29702309713d5823213f"
+    },
+    {
+      "check": "3mf_single zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_single exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_single no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single basematerials 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single colorgroup 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single palette order",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single no black in palette",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_single single object only",
+      "ok": true,
+      "detail": "['Pushihe_Terrain_v6']"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 closed 2-manifold (undirected)",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 consistent outward winding (directed)",
+      "ok": true,
+      "detail": "0 bad half-edges"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 no degenerate zero-area triangles",
+      "ok": true,
+      "detail": "min_area=0.00017633 mm2"
+    },
+    {
+      "check": "3mf_single Pushihe_Terrain_v6 positive volume",
+      "ok": true,
+      "detail": "309082.849 mm3"
+    },
+    {
+      "check": "3mf_parts exists",
+      "ok": true,
+      "detail": "/workspace/VibeCoding/geo-relief/out/geo-relief-pushihe-v6-parts.3mf"
+    },
+    {
+      "check": "3mf_parts sha256 matches report",
+      "ok": true,
+      "detail": "132396c34eb85e58fb52fce7f66ee7801799d8dd1594e0eda55faf579f8a332d"
+    },
+    {
+      "check": "3mf_parts zip CRC ok",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "3mf_parts exactly 3 zip entries",
+      "ok": true,
+      "detail": "['[Content_Types].xml', '_rels/.rels', '3D/3dmodel.model']"
+    },
+    {
+      "check": "3mf_parts no model_settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts no parent components",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts basematerials 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts colorgroup 3",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts palette order",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts basematerials == colorgroup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts no black in palette",
+      "ok": true,
+      "detail": "['#4E545AFF', '#C9CDD1FF', '#2F76B5FF']"
+    },
+    {
+      "check": "3mf_parts only Terrain + Dams",
+      "ok": true,
+      "detail": "['Terrain', 'Dams']"
+    },
+    {
+      "check": "3mf_parts no Roads object",
+      "ok": true,
+      "detail": "['Terrain', 'Dams']"
+    },
+    {
+      "check": "3mf_parts Terrain all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Terrain closed 2-manifold (undirected)",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Terrain consistent outward winding (directed)",
+      "ok": true,
+      "detail": "0 bad half-edges"
+    },
+    {
+      "check": "3mf_parts Terrain no degenerate zero-area triangles",
+      "ok": true,
+      "detail": "min_area=0.00017633 mm2"
+    },
+    {
+      "check": "3mf_parts Terrain positive volume",
+      "ok": true,
+      "detail": "309070.955 mm3"
+    },
+    {
+      "check": "3mf_parts Dams all p1=p2=p3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams pid=2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams face indices in range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "3mf_parts Dams closed 2-manifold (undirected)",
+      "ok": true,
+      "detail": "0 bad edges"
+    },
+    {
+      "check": "3mf_parts Dams consistent outward winding (directed)",
+      "ok": true,
+      "detail": "0 bad half-edges"
+    },
+    {
+      "check": "3mf_parts Dams no degenerate zero-area triangles",
+      "ok": true,
+      "detail": "min_area=0.15621975 mm2"
+    },
+    {
+      "check": "3mf_parts Dams positive volume",
+      "ok": true,
+      "detail": "11.894 mm3"
+    },
+    {
+      "check": "single and parts triangle counts match",
+      "ok": true,
+      "detail": "{'3mf_single': 448758, '3mf_parts': 448758}"
+    },
+    {
+      "check": "single and parts volumes match",
+      "ok": true,
+      "detail": "{'3mf_single': 309082.8489830422, '3mf_parts': 309082.8489830422}"
+    },
+    {
+      "check": "single bbox width",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.363186]"
+    },
+    {
+      "check": "single bbox depth",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.363186]"
+    },
+    {
+      "check": "single bbox height",
+      "ok": true,
+      "detail": "[0. 0. 0.] [150.       139.892654  31.363186]"
+    },
+    {
+      "check": "single uses all three colors",
+      "ok": true,
+      "detail": "{0: 361538, 1: 49018, 2: 38202}"
+    },
+    {
+      "check": "no out-of-range color index",
+      "ok": true,
+      "detail": "{0: 361538, 1: 49018, 2: 38202}"
+    },
+    {
+      "check": "blue triangles exist",
+      "ok": true,
+      "detail": "38202"
+    },
+    {
+      "check": "every blue triangle flat <=0.001mm",
+      "ok": true,
+      "detail": "max triangle z span 0.000000 mm"
+    },
+    {
+      "check": "blue has exactly 4 stepped water levels",
+      "ok": true,
+      "detail": "actual=[7.075, 7.337, 8.042, 19.653] expected=[7.0755, 7.3372, 8.0424, 19.6527]"
+    },
+    {
+      "check": "colour boundaries are free-angle smooth contours (not grid-locked 0/45/90)",
+      "ok": true,
+      "detail": "boundary_edges=7622, free_angle_fraction=0.853"
+    },
+    {
+      "check": "upper reservoir blue triangles present",
+      "ok": true,
+      "detail": "5072"
+    },
+    {
+      "check": "lower reservoir blue triangles present",
+      "ok": true,
+      "detail": "24772"
+    },
+    {
+      "check": "mid river blue triangles present",
+      "ok": true,
+      "detail": "5433"
+    },
+    {
+      "check": "downstream river blue triangles present",
+      "ok": true,
+      "detail": "2689"
+    },
+    {
+      "check": "report exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "water levels strictly descend upper > lower > mid > bot",
+      "ok": true,
+      "detail": "{'upper': 382.0, 'lower': 59.0, 'mid_river': 39.38, 'bot_river': 32.1}"
+    },
+    {
+      "check": "contour splits performed on both water and 450m elevation",
+      "ok": true,
+      "detail": "{'water_splits': 4214, 'elev_splits': 3246, 'base_triangles': 433782, 'final_terrain_triangles': 448714}"
+    },
+    {
+      "check": "roads removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "only 3 dams remain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "all dams true scale 1.0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "lower dam crest 70.1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "downstream dam crest > mid river + 10m",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "area shares sum to 100%",
+      "ok": true,
+      "detail": "[{'color_index': 0, 'color': '#4E545A', 'label': 'dark grey <450 m + shore + base', 'top_triangles': 355970, 'area_mm2': 17076.79, 'area_percent': 81.3804}, {'color_index': 1, 'color': '#C9CDD1', 'label': 'light grey >=450 m + dams', 'top_triangles': 48974, 'area_mm2': 2240.46, 'area_percent': 10.677}, {'color_index': 2, 'color': '#2F76B5', 'label': 'blue (4 flat water levels)', 'top_triangles': 38202, 'area_mm2': 1666.66, 'area_percent': 7.9425}]"
+    },
+    {
+      "check": "protected v1/v4/v5 outputs unchanged",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

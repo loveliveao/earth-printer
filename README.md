@@ -1,17 +1,37 @@
 # geo-relief · 蒲石河抽水蓄能真实 3D 地形（全开放数据 · 全本地管线）
 
-**一句话**：用公开免 key 的 Copernicus DEM GLO-30 + Sentinel-2 L2A 真彩影像，为**辽宁蒲石河抽水蓄能有限公司**生成可交互、可导出的真实 3D 地形（GLB / STL / OBJ / 3MF + 完全离线的 three.js 查看器）。
+**一句话**：用公开免 key 的 Copernicus DEM GLO-30 + Sentinel-2 L2A 真彩影像，为**辽宁蒲石河抽水蓄能有限公司**生成可交互、可导出、可 3D 打印（拓竹 AMS 四色）的真实 3D 地形（GLB / STL / OBJ / 3MF + 完全离线的 three.js 查看器）。
 
 > 站点：辽宁省丹东市宽甸满族自治县长甸镇 · 蒲石河抽水蓄能电站（4×300 MW = 1200 MW）
 > AOI：124.635–124.735°E / 40.378–40.444°N（8.48 × 7.30 km，对角 11.18 km）
 > 数据：Copernicus DEM GLO-30（≈30 m DSM）+ Sentinel-2 L2A TCI（10 m，单景 2024-08-27，云量 0.004363%）
 > 边界：不接入 Aira API、不登录、不复制其素材；**不使用 EOX s2cloudless**（CC BY-NC-SA 非商用）。全部数据免 key、可商用（需署名）。
 
-> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版四色 v3（三档灰/无道路/水岸无黑边）说明见 [print/README-v3.md](print/README-v3.md)。
+> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**后续 Web 化架构蓝图见 [docs/webapp-blueprint.md](docs/webapp-blueprint.md)**；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版三色 v6（等值线精准切面去锯齿防抖）说明见 [print/README-v6.md](print/README-v6.md)；上一版 v5（补回下游河道两级平水 + 去底部黑块）见 [print/README-v5.md](print/README-v5.md)。
 
-## 0. 一页摘要（可直接作为答复）
+## 0. 项目总结（2026-12-01，可直接作为答复）
 
-蒲石河抽水蓄能电站的真实三维地形已交付：以 Copernicus GLO-30（30 m DEM）与 Sentinel-2 L2A（10 m 真彩，2024-08-27 单景）为源，覆盖上下水库与 4.4 km 输水系统投影（8.48×7.30 km），生成 512×512 网格的闭合可打印实体（266,233 顶点 / 528,374 三角形，150×129.15×20.52 mm），并导出 3MF（默认，含顶点色）、GLB（内嵌卫星贴图）、GLB 调色板版、STL、OBJ+MTL 五种文件；配套完全离线的 three.js 查看器（0 外部请求）与 6 张 1600×1000 预览图。管线全本地、零费用、可一键复现（构建 16 s，含渲染 137 s），并通过 15 项自检 + 独立验证（四格式几何一致、3MF/CRC 合规、外部 SRTM 交叉佐证上库 Δ13 m / 下库 Δ8 m / 最高点 Δ29 m）。数据全部来自公开免 key 源：DEM 为 Copernicus GLO-30（© DLR/Airbus, COPERNICUS），影像为 Copernicus Sentinel-2（Contains modified Copernicus Sentinel data 2024），均可免费商用、需按此署名；全程未使用需付费许可的 EOX 底图。与 Aira 相比，本项目已复刻其真实地形 + 卫星贴图 + 四格式导出 + 离线查看的核心效果，但未包含其对话式 LLM 参数生成、地形矩阵拼图与云端账号体系（详见 [docs/feasibility-report.md](docs/feasibility-report.md)）。精度上限为 30 m DSM + 10 m 影像，**仅供可视化展示，不可用于工程设计、施工或安全鉴定**。若需更高精度或真实库岸线、打印分块，见 [docs/next-steps.md](docs/next-steps.md)。
+**目标**：参照 Aira 的真实地形生成效果，为辽宁蒲石河抽水蓄能有限公司制作可交互、可 3D 打印的地形模型，并支持拓竹 AMS 多色打印。
+
+**当前最终成果（净版三色 v6 · 去锯齿平滑版）**：
+- 主文件 `out/geo-relief-pushihe-v6.3mf`：单对象、每三角三色，448,758 三角，5,323,177 B；
+- **几何级去锯齿防抖**：网格提到 `480×448`（`0.313 mm/格`，细于 0.4 mm 喷嘴），对 **4 条水岸边界（切 4,214 面）** 与 **450 m 山体高程分界（切 3,246 面）** 实施精确 Marching-Triangles 等值线切面 + 共形侧壁细分，彻底消除 `0°/45°/90°` 阶梯锯齿，同时 3D 山体细节零损失；
+- 颜色方案：深灰 `#4E545A`（`<450 m` 山体 + 平滑护岸 + 侧壁/底座，面积 `81.38%`）/ 浅灰 `#C9CDD1`（`≥450 m` 平滑等高线山峰 + 三座坝，面积 `10.68%`）/ 蓝 `#2F76B5`（四级水平水面，面积 `7.94%`）；
+- **四级水平水面（含下水库坝下游河道两级平水）**：上库 `382.0 m` / 下库 `59.0 m` / 中游河段 `39.38 m` / 下游河段 `32.10 m`，38,202 个蓝三角逐面严格水平（z 跨度 `0.0 mm`）；
+- 独立校验 **71 项全部 PASS**（严格闭合 2-流形、外法向一致、无退化面、自由角度边界验证通过）。
+
+**版本演进**：
+- v1：真实地形 + 卫星贴图 + GLB/STL/OBJ/3MF + 离线查看器；
+- -fine：DEM 提到 400×373，缓解山体马赛克、降低坝高、缩小隧道口；
+- smooth-v2：连续网格、下库坝位修正、水面找平；
+- v3：三档灰、全去道路、水岸不再发黑；
+- v4：黑色阈值 100 m → 60 m + 下库 2 km 低地抑制 + 水面按面质心判蓝；
+- v5：补回下水库坝下游至下游坝以南的蒲石河主河道（两级平水）+ 去底部黑块与侧壁黑色；
+- **v6（最新）**：`480×448` 网格 + 水岸与 450 m 等值线精确 Marching-Triangles 切面，彻底消除颜色边界锯齿并保留山体细节。
+
+**交付入口**：v6 完整说明见 [print/README-v6.md](print/README-v6.md)，交付包 `geo-relief-pushihe-v6-delivery.zip`；项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)。旧版本文件全部保留、未覆盖。
+
+**数据与边界**：Copernicus GLO-30（30 m DEM）+ Sentinel-2 L2A（10 m，2024-08-27）；全部公开免 key、可商用（需署名），不使用 EOX s2cloudless（CC BY-NC-SA 非商用）。精度上限 30 m DSM + 10 m 影像，**仅供可视化展示，不可用于工程设计、施工或安全鉴定**。换其他电站见 [docs/reuse-guide.md](docs/reuse-guide.md)。
 
 ## 1. 预览
 
@@ -34,7 +54,7 @@
 环境要求：**Node.js ≥ 20**（实测 v24.22.3）、npm ≥ 10（实测 11.19.1）。仅**生成预览截图**时才需要本机有 Chromium（`/usr/bin/chromium` 或 `CHROMIUM_PATH` 指向的可执行文件）；构建模型、导出与查看器均不需要浏览器。
 
 ```bash
-cd geo-relief-pushihe
+cd geo-relief
 npm install                 # 安装 esbuild / geotiff / sharp / three / puppeteer-core（97 个包，约 0.6–20 s，视网络）
 npm run build               # data/ → out/（四格式 + viewer 打包 + render/ 截图），约 137 s；--skip-render 可跳过截图
 npm run verify              # 15 项产物自检 → verify/report.json（应全部 ✓，退出码 0）
@@ -73,7 +93,8 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 
 - 交付产物已在 `out/`，无需再导出；重新构建即可刷新。
 - **拓竹 AMS 四色打印**：用 `out/geo-relief-pushihe-4color.3mf`，山体/水体/构筑物/道路可独立选中和换耗材，见下文专章。
-- **最新推荐（2026-12-01 净版四色 v3）**：用 `out/geo-relief-pushihe-4color-v3.3mf`。山体三档纯黑/深灰/浅灰，**全模型无道路**、只留三座坝，水面外扩 1 格水平护岸后**水边不再发黑**；导入弹窗仍点 **Append**。详见 [print/README-v3.md](print/README-v3.md) 与 [§3.3](#33-净版四色-v32026-12-01最新推荐)。
+- **最新推荐（2026-12-01 净版四色 v4）**：用 `out/geo-relief-pushihe-4color-v4.3mf`。山体三档纯黑/深灰/浅灰，**全模型无道路**、只留三座坝；**下库周边不再大片发黑**（黑色仅留在 <60 m 深河道，下库约 2 km 内低地强制深灰），水边不再发黑；导入弹窗仍点 **Append**。详见 [print/README-v4.md](print/README-v4.md) 与 [§3.4](#34-净版四色-v42026-12-01最新推荐)。
+- **上一版净版四色 v3**：`out/geo-relief-pushihe-4color-v3.3mf`，三档灰 / 无道路 / 水岸无黑边；见 [print/README-v3.md](print/README-v3.md) 与 [§3.3](#33-净版四色-v32026-12-01上一版)。
 - **上一版（平滑四色 v2）**：`out/geo-relief-pushihe-4color-smooth-v2.3mf`，连续网格、下库坝位修正、水面找平；见 [print/README-smooth-v2.md](print/README-smooth-v2.md) 与 [§3.2](#32-平滑四色-v22026-12-01上一版)。
 - **Bambu Studio 导入后看不到颜色？** 优先改用 Aira 同款结构的 `out/geo-relief-pushihe-4color-bambu-aira-single.3mf`（单对象、每三角四色；**2026-12-01 已实机确认四色正常**），导入弹窗的 Quick set 请点 **Append**，不要点 **Color match**；备选 `out/geo-relief-pushihe-4color-bambu-aira-parts.3mf`（4 个顶层对象）。详见 [print/README-bambu-aira.md](print/README-bambu-aira.md) 与 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)。
 - **上一版精细 -fine**：`out/geo-relief-pushihe-4color-bambu-aira-single-fine.3mf`（400×373 DEM、平顶坝、隧道口缩小），见 [§3.1](#31-精细版--fine2026-12-01-修订)。
@@ -139,7 +160,7 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 
 导入仍用 **File → Open**，弹窗点 **Append**，不要点 Color match。哈希：single `10288147…aec9a02b`，parts `fcf082b0…5c0b658877`。
 
-### 3.3 净版四色 v3（2026-12-01，最新推荐）
+### 3.3 净版四色 v3（2026-12-01，上一版）
 
 按最新反馈重做：山体只保留**纯黑 / 深灰 / 浅灰**三档，**整个模型不再有任何道路**，并修正水面边缘发黑；旧版本文件全部保留。
 
@@ -157,6 +178,59 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 | [print/README-v3.md](print/README-v3.md) | 本版完整交付说明、哈希、复现与导入步骤 |
 
 导入仍为 **File → Open**，弹窗点 **Append**，不要点 Color match。分色占比：黑 16.5181% / 深灰 66.5491% / 浅灰 10.7581% / 蓝 6.1747%。
+
+### 3.4 净版四色 v4（2026-12-01，上一版）
+
+按反馈“下游水面那块咋还有很多黑色”修色：黑色阈值从 100 m 降到 **60 m**，并在下库约 **2 km** 缓冲区内把 <100 m 低地强制归入深灰；水面改为**面质心落在水体内即蓝**。几何、三座坝、无道路与水岸 1 格护岸全部沿用 v3；旧版本文件全部保留。
+
+- **颜色**：槽1 纯黑 #1A1A1A（<60 m 深河道，远离库区）；槽2 深灰 #4E545A（60–450 m + 护岸 + 下库周边低地）；槽3 浅灰 #C9CDD1（≥450 m + 三座坝）；槽4 蓝 #2F76B5（上库 382.0 m / 下库 59.0 m）。
+- **v4 修正**：下库多边形内顶面黑三角 **0**；约 1.99 km 缓冲区内顶面黑 **0**；远处深河道仍留黑。顶面分色：黑 1.8548% / 深灰 80.8473% / 浅灰 10.7581% / 蓝 6.5399%。
+- **几何**：301,526 三角 / 150,771 顶点，150.0×139.89265×31.331 mm，闭合 2-流形；单对象每三角四色，Aira 同款 Bambu 颜色结构。
+
+| 文件 | 用途 |
+| --- | --- |
+| [out/geo-relief-pushihe-4color-v4.3mf](out/geo-relief-pushihe-4color-v4.3mf) | **最新推荐**：单对象每三角四色，3,568,617 B，SHA-256 `cfb36eb4…8ad5cac2` |
+| [out/geo-relief-pushihe-4color-v4-parts.3mf](out/geo-relief-pushihe-4color-v4-parts.3mf) | 备选：Terrain / Dams 两个顶层对象，3,568,657 B |
+| [out/geo-relief-pushihe-4color-v4-preview.png](out/geo-relief-pushihe-4color-v4-preview.png) | 斜视 + 俯视预览 |
+| [out/geo-relief-pushihe-v3-vs-v4.png](out/geo-relief-pushihe-v3-vs-v4.png) | v3 / v4 下库黑区左右对照 |
+| [print/verify-report-v4.json](print/verify-report-v4.json) | 独立校验 71 项全部 PASS |
+| [print/README-v4.md](print/README-v4.md) | 本版完整交付说明、哈希、复现与导入步骤 |
+
+导入仍为 **File → Open**，弹窗点 **Append**，不要点 Color match。
+
+### 3.5 净版三色 v5（2026-12-01，上一版）
+
+针对“v4 去黑后下水库坝下游河道消失”与“暂不保留底部黑块”的反馈重做：从 Sentinel-2 `NDWI > 0.05` 补回下水库坝以南至下游坝以南的蒲石河主河道，按方案 B 分为两级平水；底部黑块及侧壁/底板改为深灰 `#4E545A` 与山体同色，整模转为 3 色 AMS。旧 v1–v4 文件全部保留、未覆盖。
+
+- **四级水平水面（槽位 3 蓝 `#2F76B5`，占 7.9641%）**：上库 `382.0 m` / 下库 `59.0 m` / 中游河段（下水库坝—下游坝）`39.43 m` / 下游河段（下游坝以南）`32.16 m`；23,642 个蓝三角逐面严格水平（z 跨度 `0.0 mm`）。
+- **颜色**：槽位 1 深灰 `#4E545A`（`<450 m` 山体 + 护岸 + 侧壁/底座，81.2778%）；槽位 2 浅灰 `#C9CDD1`（`≥450 m` 山体 + 三座坝体，10.7581%）；槽位 3 蓝 `#2F76B5`（四级水平水面）。
+- **几何与校验**：301,526 三角 / 150,771 顶点，150.0×139.89265×31.331 mm，闭合 2-流形；独立校验 69 项全部 PASS（[print/verify-report-v5.json](print/verify-report-v5.json)）。
+
+| 文件 | 用途 |
+| --- | --- |
+| [out/geo-relief-pushihe-v5.3mf](out/geo-relief-pushihe-v5.3mf) | 上一版：单对象每三角三色，3,559,170 B，SHA-256 `a2ad865f…4fe1481` |
+| [out/geo-relief-pushihe-v5-parts.3mf](out/geo-relief-pushihe-v5-parts.3mf) | 备选：Terrain / Dams 两个顶层对象，3,559,345 B |
+| [out/geo-relief-pushihe-v5-preview.png](out/geo-relief-pushihe-v5-preview.png) | 斜视 + 俯视预览 |
+| [out/geo-relief-pushihe-v4-vs-v5.png](out/geo-relief-pushihe-v4-vs-v5.png) | v4 / v5 左右对照 |
+| [print/README-v5.md](print/README-v5.md) | 本版完整交付说明、哈希、复现与导入步骤 |
+
+### 3.6 净版三色 v6（2026-12-01，最新推荐 · 去锯齿平滑版）
+
+在 v5 基础上做几何级去锯齿防抖：网格加密至 `480×448`（`0.313 mm/格`），对 4 条水岸边界（切 `4,214` 面）与 450 m 高程分色边界（切 `3,246` 面）实施精确 **Marching-Triangles 等值线切面 + 共形侧壁细分**，彻底消除规则网格 `0°/45°/90°` 阶梯锯齿，同时 3D 山体起伏细节零损失。旧 v1–v5 文件全部保留、未覆盖。
+
+- **四级水平水面（槽位 3 蓝 `#2F76B5`，面积 7.94%）**：上库 `382.0 m` / 下库 `59.0 m` / 中游河段 `39.38 m` / 下游河段 `32.10 m`；38,202 个蓝三角逐面 `z` 跨度 `0.000000 mm`。
+- **边界平滑实测**：7,622 条颜色分界边中 **85.3%** 为自由连续角度曲线（摆脱网格阶梯）；闭合 2-流形 `0 bad edges`、一致外法向 `0 bad half-edges`、无退化零面积面。
+- **独立校验**：71 项全部 PASS（[print/verify-report-v6.json](print/verify-report-v6.json)）。
+
+| 文件 | 用途 |
+| --- | --- |
+| [out/geo-relief-pushihe-v6.3mf](out/geo-relief-pushihe-v6.3mf) | **最新推荐**：单对象每三角三色，448,758 三角，5,323,177 B，SHA-256 `196302f9…823213f` |
+| [out/geo-relief-pushihe-v6-parts.3mf](out/geo-relief-pushihe-v6-parts.3mf) | 备选：Terrain / Dams 两个顶层对象，5,323,282 B |
+| [out/geo-relief-pushihe-v6-preview.png](out/geo-relief-pushihe-v6-preview.png) | 真实 3MF 网格斜视 + 俯视预览 |
+| [out/geo-relief-pushihe-v5-vs-v6-zoom.png](out/geo-relief-pushihe-v5-vs-v6-zoom.png) | 真实 3MF 网格 4× 局部放大对照（v5 vs v6 去锯齿效果） |
+| [print/README-v6.md](print/README-v6.md) | 本版完整交付说明、哈希、复现与导入步骤 |
+
+导入仍为 **File → Open**，弹窗点 **Append**，不要点 Color match。
 
 ### AMS 槽位与单独改色
 
