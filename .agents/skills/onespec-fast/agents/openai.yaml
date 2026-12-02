@@ -1,0 +1,4 @@
+interface:
+  display_name: "OneSpec Fast"
+  short_description: "Run OneSpec changes end to end with OpenSpec apply"
+  default_prompt: "Use $onespec-fast to implement and archive an OpenSpec change with native OpenSpec apply."
