@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Crosshair, Droplets, Info, LoaderCircle, MapPin, Mountain, Search, Sparkles, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bookmark, ChevronDown, Crosshair, Droplets, Info, LoaderCircle, MapPin, Mountain, Navigation, Search, Sparkles, Tag, X } from 'lucide-react';
 import MapSelector from './MapSelector';
 import { geocode } from '../api';
-import { groundSize, spanOf } from '../geo';
+import { addFavorite, loadFavorites, removeFavorite, type FavoritePlace } from '../favorites';
+import { formatCoordinateName, groundSize, parseCoordinateInput, spanOf, type ParsedCoordinateInput } from '../geo';
 import type { Bounds, GeocodeResult, Preset, ShapeMode, WaterMode } from '../types';
 
 interface Props {
@@ -19,7 +20,15 @@ interface Props {
   onSpanChange: (span: number) => void;
   onCenterChange: (lon: number, lat: number) => void;
   onWaterModeChange: (mode: WaterMode) => void;
-  onLocation: (name: string, lon: number, lat: number, bbox?: Bounds) => void;
+  onLocationNameChange: (name: string) => void;
+  onLocation: (
+    name: string,
+    lon: number,
+    lat: number,
+    bbox?: Bounds,
+    extra?: { spanKm?: number; reverseLookup?: boolean },
+  ) => void;
+  onSelectFavorite: (favorite: FavoritePlace) => void;
   onMapClose: () => void;
   onGenerate: () => void;
 }
@@ -32,12 +41,13 @@ const waterCopy: Record<WaterMode, string> = {
 };
 
 export default function SelectionPanel(props: Props) {
-  const { bounds, presets, shapeMode, spanKm, waterMode, loading } = props;
+  const { bounds, presets, shapeMode, spanKm, waterMode, locationName, loading } = props;
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [favorites, setFavorites] = useState<FavoritePlace[]>(() => loadFavorites());
   const abortRef = useRef<AbortController | null>(null);
   const size = groundSize(bounds);
   const shortSide = Math.min(size.width, size.height);
@@ -50,7 +60,28 @@ export default function SelectionPanel(props: Props) {
   const centerLon = (bounds[0] + bounds[2]) / 2;
   const centerLat = (bounds[1] + bounds[3]) / 2;
 
+  const [lonDraft, setLonDraft] = useState(() => centerLon.toFixed(4));
+  const [latDraft, setLatDraft] = useState(() => centerLat.toFixed(4));
+
   useEffect(() => {
+    setLonDraft(centerLon.toFixed(4));
+  }, [centerLon]);
+
+  useEffect(() => {
+    setLatDraft(centerLat.toFixed(4));
+  }, [centerLat]);
+
+  const parsedCoord = useMemo(() => parseCoordinateInput(query), [query]);
+
+  useEffect(() => {
+    if (parsedCoord) {
+      abortRef.current?.abort();
+      setResults([]);
+      setSearching(false);
+      setSearchError('');
+      setSearchOpen(true);
+      return;
+    }
     if (query.trim().length < 2) {
       setResults([]);
       setSearching(false);
@@ -74,11 +105,20 @@ export default function SelectionPanel(props: Props) {
       }
     }, 420);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, parsedCoord]);
 
   const chooseResult = (result: GeocodeResult) => {
     props.onLocation(result.name, Number(result.lon), Number(result.lat), result.bbox);
     setQuery(result.name);
+    setSearchOpen(false);
+  };
+
+  const jumpToParsedCoord = (coord: ParsedCoordinateInput) => {
+    const coordLabel = formatCoordinateName(coord.lon, coord.lat);
+    props.onLocation(coordLabel, coord.lon, coord.lat, undefined, {
+      spanKm: coord.spanKm,
+      reverseLookup: true,
+    });
     setSearchOpen(false);
   };
 
@@ -87,6 +127,51 @@ export default function SelectionPanel(props: Props) {
     navigator.geolocation.getCurrentPosition((position) => {
       props.onLocation('我的位置', position.coords.longitude, position.coords.latitude);
     });
+  };
+
+  const commitCenterDraft = (axis: 'lon' | 'lat') => {
+    const lonTrimmed = lonDraft.trim();
+    const latTrimmed = latDraft.trim();
+    if (axis === 'lon') {
+      if (lonTrimmed === '') {
+        setLonDraft(centerLon.toFixed(4));
+        return;
+      }
+      const nextLon = Number(lonTrimmed);
+      if (!Number.isFinite(nextLon)) {
+        setLonDraft(centerLon.toFixed(4));
+        return;
+      }
+      const nextLat = latTrimmed !== '' && Number.isFinite(Number(latTrimmed)) ? Number(latTrimmed) : centerLat;
+      props.onCenterChange(nextLon, nextLat);
+      return;
+    }
+    if (latTrimmed === '') {
+      setLatDraft(centerLat.toFixed(4));
+      return;
+    }
+    const nextLat = Number(latTrimmed);
+    if (!Number.isFinite(nextLat)) {
+      setLatDraft(centerLat.toFixed(4));
+      return;
+    }
+    const nextLon = lonTrimmed !== '' && Number.isFinite(Number(lonTrimmed)) ? Number(lonTrimmed) : centerLon;
+    props.onCenterChange(nextLon, nextLat);
+  };
+
+  const saveCurrentFavorite = () => {
+    const effectiveName = locationName.trim() || formatCoordinateName(centerLon, centerLat);
+    const id = `${centerLon.toFixed(4)},${centerLat.toFixed(4)},${shapeMode},${spanKm.toFixed(1)}`;
+    const nextItem: FavoritePlace = {
+      id,
+      name: effectiveName,
+      bounds: [...bounds] as Bounds,
+      shapeMode,
+      spanKm: Number(spanKm.toFixed(1)),
+      center: [Number(centerLon.toFixed(5)), Number(centerLat.toFixed(5))],
+      createdAt: Date.now(),
+    };
+    setFavorites((prev) => addFavorite(prev, nextItem));
   };
 
   return (
@@ -112,25 +197,108 @@ export default function SelectionPanel(props: Props) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            onFocus={() => results.length && setSearchOpen(true)}
-            onKeyDown={(event) => { if (event.key === 'Escape') setSearchOpen(false); }}
-            placeholder="搜索城市、湖泊或山峰…"
+            onFocus={() => (parsedCoord || results.length > 0) && setSearchOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setSearchOpen(false);
+              } else if (event.key === 'Enter' && parsedCoord) {
+                event.preventDefault();
+                jumpToParsedCoord(parsedCoord);
+              }
+            }}
+            placeholder="搜索地点，或输入经纬度 124.679, 42.1419 6.8km…"
             aria-label="搜索地点"
           />
           {searching ? <LoaderCircle size={15} className="spin search-tail" /> : query ? (
             <button className="icon-button search-tail" onClick={() => { setQuery(''); setSearchOpen(false); }} aria-label="清空搜索"><X size={14} /></button>
           ) : <button className="icon-button search-tail" onClick={useCurrentLocation} title="使用当前位置"><Crosshair size={15} /></button>}
-          {searchOpen && (results.length > 0 || searchError) && (
+          {searchOpen && (parsedCoord || results.length > 0 || searchError) && (
             <div className="search-results floating-card">
+              {parsedCoord && (
+                <button
+                  type="button"
+                  className="coord-jump-option"
+                  data-testid="coord-jump-option"
+                  onClick={() => jumpToParsedCoord(parsedCoord)}
+                >
+                  <span className="result-pin"><Navigation size={15} /></span>
+                  <span>
+                    <strong>跳转至坐标 {formatCoordinateName(parsedCoord.lon, parsedCoord.lat)}</strong>
+                    <small>
+                      {parsedCoord.spanKm !== undefined ? `跨度 ${parsedCoord.spanKm.toFixed(1)} km · ` : ''}
+                      {parsedCoord.ambiguous ? '按 经度, 纬度 解析（回车立即定位）' : '按回车立即定位并尝试匹配地名'}
+                    </small>
+                  </span>
+                </button>
+              )}
               {results.map((result, index) => (
                 <button key={`${result.lon}-${result.lat}-${index}`} onClick={() => chooseResult(result)}>
                   <span className="result-pin"><MapPin size={15} /></span>
                   <span><strong>{result.name}</strong><small>{result.display_name}</small></span>
                 </button>
               ))}
-              {searchError && <div className="search-empty">{searchError}</div>}
+              {!parsedCoord && searchError && <div className="search-empty">{searchError}</div>}
             </div>
           )}
+        </div>
+
+        <div className="location-name-row">
+          <label className="location-name-field">
+            <span><Tag size={12} />地点名称</span>
+            <input
+              type="text"
+              aria-label="地点名称"
+              data-testid="location-name-input"
+              value={locationName}
+              maxLength={60}
+              placeholder="输入自定义名称"
+              onChange={(event) => props.onLocationNameChange(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="favorite-save-btn"
+            aria-label="收藏当前地点"
+            data-testid="save-favorite-btn"
+            onClick={saveCurrentFavorite}
+            title="保存到我的收藏"
+          >
+            <Bookmark size={13} />
+            <span>收藏当前</span>
+          </button>
+        </div>
+
+        <div className="favorites-section">
+          <div className="favorites-header">
+            <span>我的收藏</span>
+            <span className="muted-small">{favorites.length} 项</span>
+          </div>
+          <div className="favorites-list" data-testid="favorites-list">
+            {favorites.length === 0 ? (
+              <div className="favorites-empty">暂无收藏地点，点击「收藏当前」即可保存</div>
+            ) : favorites.map((item) => (
+              <div className="favorite-item" data-testid="favorite-item" key={item.id}>
+                <button
+                  type="button"
+                  className="favorite-apply"
+                  onClick={() => props.onSelectFavorite(item)}
+                >
+                  <strong>{item.name}</strong>
+                  <small>
+                    {Math.abs(item.center[1]).toFixed(3)}°{item.center[1] >= 0 ? 'N' : 'S'}, {Math.abs(item.center[0]).toFixed(3)}°{item.center[0] >= 0 ? 'E' : 'W'} · {item.spanKm.toFixed(1)} km
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className="favorite-delete"
+                  aria-label={`删除收藏 ${item.name}`}
+                  onClick={() => setFavorites((prev) => removeFavorite(prev, item.id))}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -142,8 +310,44 @@ export default function SelectionPanel(props: Props) {
           <div><small>选区面积</small><strong>{(area / 1e6).toFixed(1)} <em>km²</em></strong></div>
         </div>
         <div className="center-fields">
-          <label>中心经度<input aria-label="中心经度" type="number" min="-180" max="180" step="0.001" value={Number(((bounds[0] + bounds[2]) / 2).toFixed(4))} onChange={(event) => props.onCenterChange(Number(event.target.value), (bounds[1] + bounds[3]) / 2)} /></label>
-          <label>中心纬度<input aria-label="中心纬度" type="number" min="-85" max="85" step="0.001" value={Number(((bounds[1] + bounds[3]) / 2).toFixed(4))} onChange={(event) => props.onCenterChange((bounds[0] + bounds[2]) / 2, Number(event.target.value))} /></label>
+          <label>
+            中心经度
+            <input
+              aria-label="中心经度"
+              type="number"
+              min="-180"
+              max="180"
+              step="0.001"
+              value={lonDraft}
+              onChange={(event) => setLonDraft(event.target.value)}
+              onBlur={() => commitCenterDraft('lon')}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitCenterDraft('lon');
+                }
+              }}
+            />
+          </label>
+          <label>
+            中心纬度
+            <input
+              aria-label="中心纬度"
+              type="number"
+              min="-85"
+              max="85"
+              step="0.001"
+              value={latDraft}
+              onChange={(event) => setLatDraft(event.target.value)}
+              onBlur={() => commitCenterDraft('lat')}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitCenterDraft('lat');
+                }
+              }}
+            />
+          </label>
         </div>
         <div className="span-control">
           <div className="range-label"><label htmlFor="span-range">选区跨度</label><output>{spanOf(bounds).toFixed(1)} <small>km</small></output></div>

@@ -3,17 +3,31 @@ import { Activity, Check, CloudOff, Github, Mountain, MousePointer2, Radio, Spar
 import SelectionPanel from './components/SelectionPanel';
 import TerrainViewport from './components/TerrainViewport';
 import ExportPanel, { type ExportSettings } from './components/ExportPanel';
-import { DEFAULT_BOUNDS, DEFAULT_PALETTES, DEFAULT_PRESETS, getHealth, getJob, postExport, postSatellite, previewWithProgress } from './api';
-import { boundsAround, centerOf, exportShape, spanOf } from './geo';
+import {
+  DEFAULT_BASE_RING,
+  DEFAULT_BOUNDS,
+  DEFAULT_PALETTES,
+  DEFAULT_PRESETS,
+  getHealth,
+  getJob,
+  postExport,
+  postSatellite,
+  previewWithProgress,
+  reverseGeocode,
+} from './api';
+import { boundsAround, centerOf, exportShape, formatCoordinateName, spanOf } from './geo';
+import type { FavoritePlace } from './favorites';
 import type { Bounds, Job, PaletteDefinition, Preset, PreviewData, PreviewJob, PreviewOptions, SatelliteData, ShapeMode, WaterMode } from './types';
 
 const initialPalette = DEFAULT_PALETTES[0];
 const initialColors = [...initialPalette.terrain_colors.map(([, color]) => color), initialPalette.water_color?.[1]].filter(Boolean) as string[];
+const initialCenter = centerOf(DEFAULT_BOUNDS);
 
 function buildExportTitle(locationName: string) {
   const cleaned = (locationName || '')
     .trim()
     .replace(/[^\p{L}\p{N}_-]+/gu, '_')
+    .replace(/_+/g, '_')
     .replace(/^[_-]+|[_-]+$/g, '')
     .slice(0, 60);
   return cleaned ? `GeoRelief_${cleaned}` : 'GeoRelief_Model';
@@ -46,17 +60,30 @@ export default function App() {
     shapeMode: 'rect',
     modelSizeMm: 150,
     baseMm: 7,
+    baseRing: { ...DEFAULT_BASE_RING },
   });
   const [settings, setSettings] = useState<ExportSettings>({ cols: 384, includeDams: true, includeBuildings: false, smoothContours: true, format: '3mf' });
   const [job, setJob] = useState<Job | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const previewAbort = useRef<AbortController | null>(null);
+  const revGeoAbort = useRef<AbortController | null>(null);
+  const revGeoTimer = useRef<number | null>(null);
+  const boundsRef = useRef<Bounds>(DEFAULT_BOUNDS);
+  const namedAnchorRef = useRef<{ lon: number; lat: number; manualEdit: boolean }>({
+    lon: initialCenter[0],
+    lat: initialCenter[1],
+    manualEdit: false,
+  });
   const mounted = useRef(true);
   const pollGeneration = useRef(0);
 
   const palette = useMemo(() => palettes.find((item) => item.id === options.paletteId) || palettes[0] || initialPalette, [palettes, options.paletteId]);
   const spanKm = spanOf(bounds);
+
+  useEffect(() => {
+    boundsRef.current = bounds;
+  }, [bounds]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,31 +96,94 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
+  const cancelReverseGeocode = useCallback(() => {
+    if (revGeoTimer.current !== null) {
+      window.clearTimeout(revGeoTimer.current);
+      revGeoTimer.current = null;
+    }
+    revGeoAbort.current?.abort();
+    revGeoAbort.current = null;
+  }, []);
+
   useEffect(() => () => {
     mounted.current = false;
     previewAbort.current?.abort();
+    cancelReverseGeocode();
     pollGeneration.current += 1;
-  }, []);
+  }, [cancelReverseGeocode]);
 
-  const clearStaleJob = useCallback(() => {
-    setJob((current) => (current && ['done', 'complete', 'completed', 'success', 'succeeded', 'finished', 'error', 'failed'].includes(current.status.toLowerCase()) ? null : current));
+  const resetExportJob = useCallback(() => {
+    pollGeneration.current += 1;
+    setExporting(false);
+    setJob(null);
     setExportError('');
   }, []);
 
+  const matchPresetName = useCallback((lon: number, lat: number) => {
+    for (const preset of presets) {
+      const [cx, cy] = centerOf(preset.bounds);
+      if (Math.abs(cx - lon) < 0.001 && Math.abs(cy - lat) < 0.001) {
+        return preset.name;
+      }
+    }
+    return null;
+  }, [presets]);
+
+  const scheduleReverseGeocode = useCallback((lon: number, lat: number) => {
+    cancelReverseGeocode();
+    revGeoTimer.current = window.setTimeout(() => {
+      revGeoTimer.current = null;
+      const controller = new AbortController();
+      revGeoAbort.current = controller;
+      void reverseGeocode(lon, lat, controller.signal).then((result) => {
+        if (!mounted.current || controller.signal.aborted) return;
+        if (namedAnchorRef.current.manualEdit) return;
+        const [cx, cy] = centerOf(boundsRef.current);
+        if (Math.abs(cx - lon) > 0.002 || Math.abs(cy - lat) > 0.002) return;
+        if (result?.name) {
+          setLocationName(result.name);
+        }
+      });
+    }, 450);
+  }, [cancelReverseGeocode]);
+
   const updateOptions = useCallback((patch: Partial<PreviewOptions>) => {
     setOptions((current) => ({ ...current, ...patch }));
-    clearStaleJob();
-  }, [clearStaleJob]);
+    resetExportJob();
+  }, [resetExportJob]);
 
   const updateBounds = useCallback((next: Bounds) => {
     setBounds(next);
-    clearStaleJob();
-  }, [clearStaleJob]);
+    boundsRef.current = next;
+    resetExportJob();
+
+    const [cx, cy] = centerOf(next);
+    const anchor = namedAnchorRef.current;
+    const dDeg = Math.hypot((cx - anchor.lon) * Math.cos(cy * Math.PI / 180), cy - anchor.lat);
+    if (dDeg > 0.003 && !anchor.manualEdit) {
+      const presetName = matchPresetName(cx, cy);
+      setLocationName(presetName || formatCoordinateName(cx, cy));
+      namedAnchorRef.current = { lon: cx, lat: cy, manualEdit: false };
+      if (presetName) {
+        cancelReverseGeocode();
+      } else {
+        scheduleReverseGeocode(cx, cy);
+      }
+    }
+  }, [cancelReverseGeocode, matchPresetName, resetExportJob, scheduleReverseGeocode]);
 
   const updateWaterMode = useCallback((next: WaterMode) => {
     setWaterMode(next);
-    clearStaleJob();
-  }, [clearStaleJob]);
+    resetExportJob();
+  }, [resetExportJob]);
+
+  const updateLocationName = useCallback((nextName: string) => {
+    cancelReverseGeocode();
+    setLocationName(nextName);
+    const [cx, cy] = centerOf(boundsRef.current);
+    namedAnchorRef.current = { lon: cx, lat: cy, manualEdit: nextName.trim().length > 0 };
+    resetExportJob();
+  }, [cancelReverseGeocode, resetExportJob]);
 
   const focusSelection = useCallback(() => {
     setFocusNonce((value) => value + 1);
@@ -113,7 +203,7 @@ export default function App() {
     const next = palettes.find((item) => item.id === id);
     if (!next) return;
     setOptions((current) => ({ ...current, paletteId: id, thresholdsM: thresholdsFor(next, data), customColors: colorsFor(next) }));
-    clearStaleJob();
+    resetExportJob();
   };
 
   const changeShape = (shapeMode: ShapeMode) => {
@@ -131,23 +221,70 @@ export default function App() {
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
     const safeLon = Math.max(-180, Math.min(180, lon));
     const safeLat = Math.max(-85, Math.min(85, lat));
-    updateBounds(boundsAround(safeLon, safeLat, spanKm, options.shapeMode));
+    const nextBounds = boundsAround(safeLon, safeLat, spanKm, options.shapeMode);
+    cancelReverseGeocode();
+    const presetName = matchPresetName(safeLon, safeLat);
+    setLocationName(presetName || formatCoordinateName(safeLon, safeLat));
+    namedAnchorRef.current = { lon: safeLon, lat: safeLat, manualEdit: false };
+    setBounds(nextBounds);
+    boundsRef.current = nextBounds;
+    resetExportJob();
+    setFocusNonce((value) => value + 1);
+    if (!presetName) {
+      scheduleReverseGeocode(safeLon, safeLat);
+    }
   };
 
-  const changeLocation = (name: string, lon: number, lat: number, bbox?: Bounds) => {
-    setLocationName(name);
-    if (bbox && bbox.every(Number.isFinite)) {
+  const changeLocation = (
+    name: string,
+    lon: number,
+    lat: number,
+    bbox?: Bounds,
+    extra?: { spanKm?: number; reverseLookup?: boolean },
+  ) => {
+    const safeLon = Math.max(-180, Math.min(180, lon));
+    const safeLat = Math.max(-85, Math.min(85, lat));
+    cancelReverseGeocode();
+    const presetName = extra?.reverseLookup ? matchPresetName(safeLon, safeLat) : null;
+    setLocationName(presetName || name);
+    namedAnchorRef.current = { lon: safeLon, lat: safeLat, manualEdit: false };
+
+    let nextBounds: Bounds;
+    if (extra?.spanKm !== undefined && Number.isFinite(extra.spanKm)) {
+      nextBounds = boundsAround(safeLon, safeLat, extra.spanKm, options.shapeMode);
+    } else if (bbox && bbox.every(Number.isFinite)) {
       const nextSpan = spanOf(bbox);
       const rawSpan = Math.min(
-        Math.abs(bbox[2] - bbox[0]) * 111.32 * Math.cos(lat * Math.PI / 180),
+        Math.abs(bbox[2] - bbox[0]) * 111.32 * Math.cos(safeLat * Math.PI / 180),
         Math.abs(bbox[3] - bbox[1]) * 110.574,
       );
-      updateBounds(rawSpan >= 2 && rawSpan <= 28 ? bbox : boundsAround(lon, lat, nextSpan, options.shapeMode));
+      nextBounds = rawSpan >= 2 && rawSpan <= 28 ? bbox : boundsAround(safeLon, safeLat, nextSpan, options.shapeMode);
     } else {
-      updateBounds(boundsAround(lon, lat, spanKm, options.shapeMode));
+      nextBounds = boundsAround(safeLon, safeLat, spanKm, options.shapeMode);
     }
+    setBounds(nextBounds);
+    boundsRef.current = nextBounds;
+    resetExportJob();
     setFocusNonce((value) => value + 1);
+    if (extra?.reverseLookup && !presetName) {
+      scheduleReverseGeocode(safeLon, safeLat);
+    }
   };
+
+  const applyFavorite = useCallback((favorite: FavoritePlace) => {
+    cancelReverseGeocode();
+    setLocationName(favorite.name);
+    namedAnchorRef.current = {
+      lon: favorite.center[0],
+      lat: favorite.center[1],
+      manualEdit: false,
+    };
+    setOptions((current) => ({ ...current, shapeMode: favorite.shapeMode }));
+    setBounds(favorite.bounds);
+    boundsRef.current = favorite.bounds;
+    resetExportJob();
+    setFocusNonce((value) => value + 1);
+  }, [cancelReverseGeocode, resetExportJob]);
 
   const generatePreview = useCallback(async (waterModeOverride?: WaterMode) => {
     previewAbort.current?.abort();
@@ -162,8 +299,7 @@ export default function App() {
       logs: ['[客户端] 正在创建地形预览任务'],
     });
     setError('');
-    setJob(null);
-    setExportError('');
+    resetExportJob();
     setSatellite(null);
     setSatelliteError('');
     setSatelliteLoading(false);
@@ -204,7 +340,7 @@ export default function App() {
     } finally {
       if (!controller.signal.aborted && mounted.current) setLoading(false);
     }
-  }, [bounds, palette, palettes, settings.includeBuildings, settings.includeDams, thresholdsFor, waterMode]);
+  }, [bounds, palette, palettes, resetExportJob, settings.includeBuildings, settings.includeDams, thresholdsFor, waterMode]);
 
   const download = useCallback(() => {
     if (!job) return;
@@ -249,6 +385,7 @@ export default function App() {
         smoothContours: settings.smoothContours,
         format: settings.format,
         title: exportTitle,
+        baseRing: options.baseRing,
       });
       let currentJob: Job = { ...created, progress: 0 };
       setJob(currentJob);
@@ -303,7 +440,7 @@ export default function App() {
         <div className="header-actions">
           <span className={`service-status ${service}`}>{service === 'online' ? <Radio size={13} /> : service === 'offline' ? <CloudOff size={13} /> : <Activity size={13} />}<i /><span>{service === 'online' ? '本地引擎已连接' : service === 'offline' ? '引擎未连接' : '正在连接引擎'}</span></span>
           <span className="header-shortcut"><MousePointer2 size={13} />生成预览 <kbd>⌘</kbd><kbd>↵</kbd></span>
-          <a className="icon-button github-link" href="https://github.com/" target="_blank" rel="noreferrer" title="开放地形工具"><Github size={17} /></a>
+          <a className="icon-button github-link" href="https://github.com/loveliveao/geo-relief" target="_blank" rel="noreferrer" title="GeoRelief GitHub 仓库"><Github size={17} /></a>
         </div>
       </header>
 
@@ -322,7 +459,9 @@ export default function App() {
           onSpanChange={changeSpan}
           onCenterChange={changeCenter}
           onWaterModeChange={updateWaterMode}
+          onLocationNameChange={updateLocationName}
           onLocation={changeLocation}
+          onSelectFavorite={applyFavorite}
           onMapClose={focusSelection}
           onGenerate={() => void generatePreview()}
         />
@@ -361,7 +500,7 @@ export default function App() {
           onPaletteChange={changePalette}
           onSettingsChange={(patch) => {
             setSettings((current) => ({ ...current, ...patch }));
-            clearStaleJob();
+            resetExportJob();
           }}
           onExport={() => void exportModel()}
           onDownload={download}

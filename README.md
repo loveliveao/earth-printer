@@ -7,7 +7,8 @@
 > 数据：Copernicus DEM GLO-30（≈30 m DSM）+ Sentinel-2 L2A TCI（10 m，单景 2024-08-27，云量 0.004363%）
 > 边界：不接入 Aira API、不登录、不复制其素材；**不使用 EOX s2cloudless**（CC BY-NC-SA 非商用）。全部数据免 key、可商用（需署名）。
 
-> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**后续 Web 化架构蓝图见 [docs/webapp-blueprint.md](docs/webapp-blueprint.md)**；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版三色 v6（等值线精准切面去锯齿防抖）说明见 [print/README-v6.md](print/README-v6.md)；上一版 v5（补回下游河道两级平水 + 去底部黑块）见 [print/README-v5.md](print/README-v5.md)。
+> **仓库地址**：<https://github.com/loveliveao/geo-relief>  
+> **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**后续 Web 化架构蓝图见 [docs/webapp-blueprint.md](docs/webapp-blueprint.md)**；**参考视频分析与可控亮点见 [docs/aira-video-analysis.md](docs/aira-video-analysis.md)**；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版三色 v6（等值线精准切面去锯齿防抖）说明见 [print/README-v6.md](print/README-v6.md)；上一版 v5（补回下游河道两级平水 + 去底部黑块）见 [print/README-v5.md](print/README-v5.md)。
 
 ## 0. 项目总结（2026-12-01，可直接作为答复）
 
@@ -91,22 +92,32 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 
 ## 2.2 Web 交互平台（`web/` + `server/`）
 
-已落地全开放数据的交互式 Web 平台（React + Vite + MapLibre GL + Three.js 前端 + FastAPI / Python 几何切面后端），支持全球任意框选（1:1、4:3、圆形、正六边形）、地名搜索、实时 3D 预览调色与等高线、一键导出 Bambu 多色 `.3mf` / `.stl` / `.glb`。
+已落地全开放数据的交互式 Web 平台（React + Vite + MapLibre GL + Three.js 前端 + FastAPI / Python 几何切面后端），支持全球任意框选（`1:1`、`4:3`、圆形、正六边形）、地名与经纬度直达、实时 3D 预览调色与等高线、一键导出 Bambu 多色 `.3mf` / `.stl` / `.glb`。
+
+- **选区命名与智能坐标直达**：支持地名搜索（`GET /api/geocode`）、智能坐标与跨度解析（如 `124.679, 42.1419 6.8km`、`42.1419°N, 124.679°E` 回车直达）、反向地名匹配（`GET /api/reverse-geocode`）及行内自定义地点名称，导出文件名始终与当前选区一致。
+- **本地收藏地址（LocalStorage）**：支持将当前地点、框选形状与跨度保存至浏览器本地（`georelief.favorites.v1`），刷新持久化、一键回跳与删除。
+- **连续防跳变指南针**：基于相机视图矩阵计算屏幕正北投影并做最短角位移连续解缠绕，跨越 `350° ↔ 10°` 无整圈跳变与 CSS 动画延迟。
+- **水库/湖泊水平压平与校验**：结合 Sentinel-2 NDWI 与 OSM 识别水库/湖泊等平水体（含 DEM 蓄水前陡坡水库场景），在 3D 预览与导出网格中对水体支持面实施严格水平压平，并在生成后执行 `waterValidation` 检查（`maxTriZSpanMm <= 0.02 mm`）。
+- **底座外围信息圈 & 规格卡片**：支持实时开关底座外围信息圈，可配置宽度（`6–24 mm`）、高度（`2–15 mm`）、浮雕/刻深（`0.3–1.5 mm`）、工艺（`凸起浮雕` / `凹陷刻字` / `平面镶嵌`）、经纬度、比例尺、正南朝向（`▼ 南 S`）、自定义铭文与双色配色；Three.js 视口即时预览，导出全格式保持严格闭合 2-流形；右侧同步展示成品尺寸、比例尺与活跃耗材色汇总卡。
+- **规范化工作流**：项目已接入 `onespec` + `openspec` 规范开发流程（见 `openspec/` 与 `.agents/skills/onespec*`），参考视频调研详见 [docs/aira-video-analysis.md](docs/aira-video-analysis.md)。
 
 ```bash
 # 1. 构建前端静态资源（首次或改前端后执行）
-cd geo-relief/web && npm install && npm run build
+cd /workspace/geo-relief/web && npm install && npm run build
 
 # 2. 启动后端服务（默认监听 0.0.0.0:8765，自动托管 web/dist）
-cd /workspace/VibeCoding/geo-relief
+cd /workspace/geo-relief
 bash server/run.sh
 # 浏览器访问 http://127.0.0.1:8765（开发模式可另起 cd web && npm run dev 访问 5173）
 
 # 3. 运行后端离线 API 集成测试
 PYTHONPATH=server:server/.deps:print/.deps:print/research/_env/site python3 server/tests/test_api.py
+
+# 4. 运行无头浏览器端到端验收测试（需本机 Chromium 与已启动的服务，或加 --spawn）
+node verify/e2e_webapp.mjs
 ```
 
-- **核心接口**：`GET /api/health`、`GET /api/geocode`、`POST /api/preview`（HTTP Range 读取 Copernicus GLO-30 COG + OSM/Sentinel-2 NDWI 水体，本地缓存于 `server/.cache/`）、`POST /api/export`（异步任务池限并发 2，含 Marching-Triangles 等值线平滑切面与严格 2-流形检查）。
+- **核心接口**：`GET /api/health`、`GET /api/geocode`、`GET /api/reverse-geocode`、`POST /api/preview` / `POST /api/preview/jobs`（HTTP Range 读取 Copernicus GLO-30 COG + OSM/Sentinel-2 NDWI 水体，本地缓存于 `server/.cache/`）、`POST /api/satellite`、`POST /api/export`（异步任务池限并发 2，含 Marching-Triangles 等值线平滑切面、底座外围信息圈几何构建、水体水平校验与严格 2-流形检查）。
 - **拓竹导入**：下载 `.3mf` 后直接拖入或打开 Bambu Studio，在弹窗点击 **Append** 即可保留多色槽位。
 
 导出与打印：
@@ -356,21 +367,22 @@ AMS 槽位；不要只给整个对象统一换色。文件已写入上表 1/2/3/
 ## 11. 目录结构
 
 ```
-geo-relief-pushihe/
+geo-relief/
   README.md               本文件
   package.json            npm 脚本：acquire / verify:data / build / render / verify / verify:determinism
+  openspec/               OpenSpec 规范变更提案、设计与任务清单（+ .agents/skills/onespec*）
   data/                   aoi.geojson、dem/(dem.f32+dem.json)、imagery/(satellite.jpg+.json)、README.md、validation.json
   data/source/            原始 COG 大文件（.gitignore 已排除）
   scripts/                acquire-data / verify-data / build-terrain / render / verify-outputs + lib/(terrain, exporters, zip, server)
   viewer/                 index.html + src/main.js + bundle.js（three.js）+ data/
   render/                 6 张 1600×1000 预览 PNG
   out/                    四格式模型 + 贴图 + terrain-manifest.json（.gitignore 已排除）
-  docs/                   feasibility-report.md（可行性报告）、next-steps.md（后续增强）、project-handoff.md（项目沉淀/交接）、webapp-blueprint.md（Web 化蓝图）
-  server/                 FastAPI 后端（app.py / engine.py / data_fetcher.py / cog_reader.mjs / run.sh / tests/）
-  web/                    GeoRelief React + Vite + MapLibre GL + Three.js 前端交互工作台
+  docs/                   feasibility-report.md、next-steps.md、project-handoff.md、webapp-blueprint.md、aira-video-analysis.md
+  server/                 FastAPI 后端（app.py / engine.py / base_ring.py / data_fetcher.py / cog_reader.mjs / run.sh / tests/）
+  web/                    GeoRelief React + Vite + MapLibre GL + Three.js 前端交互工作台（含 favorites.ts 等）
   print/                  四色打印管线、README.md、README-bambu-aira.md、bambu-3mf-color-import.md（Bambu 排障）
   research/               aira-teardown.md（Aira 拆解）、references.md（参考链接）、_raw/（调研取证）
-  verify/                 独立验证报告 report.md / review-t5.md 及机器可读结果
+  verify/                 独立验证报告 report.md / review-t5.md 与 Web 端到端测试 e2e_webapp.mjs
 ```
 
 ## 12. 复现与验证
@@ -380,6 +392,10 @@ npm run build                     # 全量重建（含渲染）
 npm run verify                    # 15 项产物自检 → verify/report.json
 npm run verify:determinism        # 二次构建 sha256 一致性
 node verify/independent-check.mjs # t4 独立复跑脚本（可选）
+
+# Web 后端单测 + 无头浏览器端到端验收
+PYTHONPATH=server:server/.deps:print/.deps:print/research/_env/site python3 server/tests/test_api.py
+node verify/e2e_webapp.mjs --spawn
 ```
 
 - 自检覆盖：GLB 结构、STL 流形与体积、OBJ 计数、3MF OPC 合规、跨格式几何一致、AOI 覆盖、高程 min/max、bbox 对齐、viewer 离线、截图非空白、gitignore/无密钥。

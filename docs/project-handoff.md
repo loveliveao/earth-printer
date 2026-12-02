@@ -1,8 +1,9 @@
 # 蒲石河地形项目 · 沉淀与交接
 
-> 更新时间：2026-12-01  
-> 状态：**已完成并交付**。用户已确认 Bambu Studio 多色导入正常显示；依次完成 `-fine` → `smooth-v2` → `clean-v3` → `clean-v4` → `clean-v5`；**2026-12-01 最新 `clean-v6`** 加密至 `480×448` 并引入精确 Marching-Triangles 等值线切面与共形侧壁细分，消除所有颜色交界锯齿且完整保留 3D 山体细节。  
-> 工作目录：`/workspace/VibeCoding/geo-relief`（不在工作区其他目录生成产物）。
+> 更新时间：2026-12-02  
+> 状态：**已升级并拆分为独立公开仓库**。历史离线打印版已完成并交付（`-fine` → `smooth-v2` → `clean-v3` → `clean-v4` → `clean-v5` → `clean-v6`）；2026-12-02 已接入 `onespec`/`openspec` 规范开发流程，完成 Web 平台多地点命名同步、连续防跳变指南针、水库水平压平与校验、LocalStorage 收藏、底座外围信息圈实时编辑与流形导出，以及参考视频（`BV1vWJv6GENP`）可控亮点落地。  
+> 工作目录：`/workspace/geo-relief`（已从 `VibeCoding` 拆分独立）  
+> 仓库地址：<https://github.com/loveliveao/geo-relief>
 
 ## 1. 项目目标
 
@@ -38,9 +39,9 @@
 | Bambu 备选（4 个顶层对象） | [out/geo-relief-pushihe-4color-bambu-aira-parts.3mf](../out/geo-relief-pushihe-4color-bambu-aira-parts.3mf) |
 | Bambu 备选精细版 | [out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf](../out/geo-relief-pushihe-4color-bambu-aira-parts-fine.3mf) |
 | 四色导入测试件 | [out/bambu-four-color-test.3mf](../out/bambu-four-color-test.3mf) |
-| Bambu 修复包 | [geo-relief-pushihe-bambu-aira-fix.zip](../../geo-relief-pushihe-bambu-aira-fix.zip) |
 | 项目总说明 | [README.md](../README.md) |
 | 可行性报告 | [docs/feasibility-report.md](feasibility-report.md) |
+| 参考视频分析与可控亮点 | [docs/aira-video-analysis.md](aira-video-analysis.md) |
 | 后续增强 | [docs/next-steps.md](next-steps.md) |
 | **Bambu 排障专题** | [print/bambu-3mf-color-import.md](../print/bambu-3mf-color-import.md) |
 
@@ -122,6 +123,13 @@
 - 用户反馈：锯齿防抖还能再处理，让每个颜色间过渡在保留细节的前提下更加平滑。
 - 实现：网格加密至 `480×448`（`0.313 mm/格`）；对 4 个水体平滑符号场（水库 `sigma=1.6`、河道 `sigma=1.3`）与 450 m 山体高程分色场（`sigma=2.5`，去除 `<15` 格微小孤岛）依次执行精确 Marching-Triangles 切面（`water_splits=4,214`，`elev_splits=3,246`）与共形侧壁细分；新切水岸点锁死水面 z、新切 450 m 点沿原面精确线性插值（山体 3D 细节零损失）。
 - 产物：`out/geo-relief-pushihe-v6.3mf`（5,323,177 B，SHA-256 `196302f9…823213f`）、`out/geo-relief-pushihe-v6-parts.3mf`（5,323,282 B，SHA-256 `132396c3…8a332d`）；448,758 三角，面积占比深灰 `81.38%` / 浅灰 `10.68%` / 蓝 `7.94%`，38,202 个蓝三角逐面 z 跨度 `0.0 mm`；独立校验 `print/verify-report-v6.json` 71 项全部 PASS（含闭合 2-流形、一致外法向、无退化面、自由角度边界校验）。说明见 `print/README-v6.md`，脚本 `print/scripts/build-v6.py`、`verify-v6.py`、`package-v6.py`。
+
+### 阶段 K：Web 交互平台升级与独立仓库发布（2026-12-02）
+
+- **规范工作流前置**：先期引入 `onespec` + `openspec`（`openspec/changes/fix-bugs-favorites-base-ring/`），再开展缺陷修复与功能迭代。
+- **缺陷修复（R2）**：修复切换选区/手动输入坐标/拖拽框后地点名称与导出文件名沿用「蒲石河」的问题（新增 `GET /api/reverse-geocode` 与行内地点编辑）；修复指南针 `350° ↔ 10°` 跨零度跳变与 CSS 动画滞后（屏幕空间正北投影 + 连续角度解缠绕）；修复清原上水库（`124.679, 42.1419, 6.8 km`）因 DEM 蓄水前陡坡被误判为河道的问题，并新增生成后 `waterValidation` 水平校验。
+- **新增能力（R3 & R5）**：新增浏览器 LocalStorage 常用地点收藏（`web/src/favorites.ts`）；新增底座外围信息圈（`server/base_ring.py` + `ExportPanel.tsx` + `TerrainEngine.ts`，支持 `raised`/`engraved`/`flat`、经纬度/比例尺/`▼ 南 S`/自定义铭文、四形态排版与严格 2-流形导出）；落地参考视频 `BV1vWJv6GENP` 的智能坐标与跨度直达（`parseCoordinateInput`）及实时打印规格卡片，完整调研与后续建议见 [docs/aira-video-analysis.md](aira-video-analysis.md)。
+- **验证入口**：后端单测 `server/tests/test_api.py` 与浏览器端到端验收 `verify/e2e_webapp.mjs`。
 
 ## 4. 关键决策记录（以及为什么）
 

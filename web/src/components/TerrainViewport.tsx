@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Box, Camera, ChevronRight, Compass, Droplets, Layers3, LoaderCircle, Mountain, Palette as PaletteIcon, RotateCcw, Satellite as SatelliteIcon, Scan, TriangleAlert } from 'lucide-react';
+import { AlertTriangle, Box, Camera, CheckCircle2, ChevronRight, Compass, Droplets, Layers3, LoaderCircle, Mountain, Palette as PaletteIcon, RotateCcw, Satellite as SatelliteIcon, Scan, TriangleAlert } from 'lucide-react';
 import { TerrainEngine } from '../three/TerrainEngine';
 import type { CameraChange, CameraView } from '../three/TerrainEngine';
 import { formatNumber } from '../geo';
@@ -31,7 +31,7 @@ export default function TerrainViewport({ data, satellite, satelliteLoading, sat
   const [engineError, setEngineError] = useState('');
   const [view, setView] = useState<CameraView>('perspective');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [cameraState, setCameraState] = useState<CameraChange>({ azimuthDeg: 0, mmPerPixel: 0 });
+  const [cameraState, setCameraState] = useState<CameraChange>({ azimuthDeg: 0, azimuthWrappedDeg: 0, mmPerPixel: 0 });
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -118,7 +118,12 @@ export default function TerrainViewport({ data, satellite, satelliteLoading, sat
   };
 
   return (
-    <main className="viewport-panel">
+    <main
+      className="viewport-panel viewport-stage"
+      data-water-flat-passed={data?.waterValidation ? String(data.waterValidation.passed) : undefined}
+      data-basering-enabled={String(!!options.baseRing?.enabled)}
+      data-location-name={locationName}
+    >
       <div ref={mountRef} className="three-mount" />
       <div className="viewport-vignette" />
 
@@ -128,6 +133,16 @@ export default function TerrainViewport({ data, satellite, satelliteLoading, sat
             <div className="hud-kicker"><span className="live-dot" />LIVE TERRAIN</div>
             <h1>{locationName}</h1>
             <div className="hud-elevation"><Mountain size={14} /><span>{formatNumber(data.minElevM)} — {formatNumber(data.maxElevM)} m</span><i />高差 {formatNumber(data.maxElevM - data.minElevM)} m</div>
+            {data.waterValidation && data.waterValidation.flatWaterCount > 0 && (
+              <div
+                className={`water-validation-badge ${data.waterValidation.passed ? 'passed' : 'failed'}`}
+                data-testid="water-validation-badge"
+                title={`静水体数量: ${data.waterValidation.flatWaterCount}${data.waterValidation.maxElevDeviationM !== undefined ? ` · 最大高程偏差 ${data.waterValidation.maxElevDeviationM.toFixed(3)} m` : ''}`}
+              >
+                {data.waterValidation.passed ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+                <span>{data.waterValidation.passed ? '水面水平校验通过' : '水面未完全水平'}</span>
+              </div>
+            )}
             {data.warnings && data.warnings.length > 0 && (
               <div className="hud-warning" title={data.warnings.join('\n')}><TriangleAlert size={14} />{data.warnings.length} 条数据提示</div>
             )}
@@ -164,7 +179,15 @@ export default function TerrainViewport({ data, satellite, satelliteLoading, sat
               <div className="print-scale">实物比例 1 : {formatNumber(Math.round(scale.printScale))}<i>·</i>1 mm ≈ {formatNumber(scale.printScale / 1000, 1)} m</div>
             </div>
           )}
-          <button className="orientation-widget" onClick={faceNorth} title="朝向正北" aria-label="重置为朝向正北">
+          <button
+            className="orientation-widget compass-btn"
+            data-testid="compass-control"
+            data-azimuth-deg={cameraState.azimuthDeg.toFixed(2)}
+            data-azimuth-wrapped={cameraState.azimuthWrappedDeg.toFixed(2)}
+            onClick={faceNorth}
+            title="朝向正北"
+            aria-label="重置为朝向正北"
+          >
             <span className="compass-dial" style={{ transform: `rotate(${cameraState.azimuthDeg}deg)` }}><Compass size={32} strokeWidth={1.2} /><b>N</b></span>
           </button>
           <div className="interaction-hint"><span>拖动旋转</span><i>·</i><span>滚轮缩放</span><i>·</i><span>右键平移</span></div>

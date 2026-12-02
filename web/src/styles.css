@@ -239,7 +239,7 @@ input[type='range']:disabled { opacity: .35; cursor: not-allowed; }
 .print-scale i { margin: 0 6px; color: #596964; font-style: normal; }
 .orientation-widget { position: absolute; z-index: 4; right: 22px; bottom: 53px; width: 48px; height: 52px; padding: 0; color: #718482; background: transparent; }
 .orientation-widget:hover { color: #a4e4d1; }
-.compass-dial { position: relative; display: block; width: 48px; height: 52px; transition: transform .12s linear; }
+.compass-dial { position: relative; display: block; width: 48px; height: 52px; transition: none; }
 .compass-dial svg { position: absolute; left: 8px; top: 11px; width: 32px; height: 32px; }
 .orientation-widget b { position: absolute; top: -2px; left: 19px; color: #8bd8be; font-size: 13px; font-weight: 600; }
 .interaction-hint { position: absolute; left: 50%; bottom: 49px; transform: translateX(-50%); display: flex; gap: 6px; color: #4f5b62; font-size: 12px; pointer-events: none; white-space: nowrap; }
@@ -379,6 +379,53 @@ input[type='range']:disabled { opacity: .35; cursor: not-allowed; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .35; } }
 @keyframes topography { 0%,100% { transform: rotate(0) scale(1); border-radius: 45% 55% 60% 40%; } 50% { transform: rotate(18deg) scale(1.06); border-radius: 58% 42% 43% 57%; } }
+
+.location-name-row { display: flex; align-items: flex-end; gap: 7px; margin-top: 10px; }
+.location-name-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.location-name-field > span { display: inline-flex; align-items: center; gap: 4px; color: #8c97a0; font-size: 12px; }
+.location-name-field input { width: 100%; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; outline: 0; color: #e2e9e7; background: rgba(15,18,23,.32); font-size: 13px; }
+.location-name-field input:focus { border-color: rgba(63,191,156,.42); background: rgba(15,18,23,.5); }
+.favorite-save-btn { height: 34px; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border: 1px solid rgba(63,191,156,.26); border-radius: 7px; background: var(--accent-soft); color: #8de0c7; font-size: 12px; white-space: nowrap; transition: .16s ease; }
+.favorite-save-btn:hover { background: rgba(63,191,156,.2); color: #b5f0de; }
+
+.favorites-section { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); }
+.favorites-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 12px; color: #b7c1c7; font-weight: 500; }
+.favorites-list { display: flex; flex-direction: column; gap: 5px; max-height: 148px; overflow-y: auto; }
+.favorites-empty { padding: 7px 9px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.08); color: #67737c; font-size: 12px; }
+.favorite-item { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.06); border-radius: 7px; background: rgba(255,255,255,.025); transition: .15s ease; }
+.favorite-item:hover { border-color: rgba(63,191,156,.28); background: rgba(63,191,156,.06); }
+.favorite-apply { flex: 1; min-width: 0; padding: 6px 8px; text-align: left; background: transparent; display: flex; flex-direction: column; gap: 2px; }
+.favorite-apply strong { font-size: 12px; font-weight: 500; color: #d5dedc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favorite-apply small { font-size: 11px; color: #7e8a92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favorite-delete { width: 26px; height: 26px; margin-right: 4px; flex: 0 0 26px; display: grid; place-items: center; border-radius: 5px; background: transparent; color: #7b868e; }
+.favorite-delete:hover { color: #ee8178; background: rgba(238,129,120,.12); }
+
+.coord-jump-option { border-bottom: 1px solid rgba(255,255,255,.07); margin-bottom: 3px; background: rgba(63,191,156,.07) !important; }
+.coord-jump-option:hover { background: rgba(63,191,156,.16) !important; }
+
+.water-validation-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 4px 8px; border-radius: 5px; font-size: 12px; pointer-events: auto; }
+.water-validation-badge.passed { color: #8de0c7; background: rgba(34,88,72,.55); border: 1px solid rgba(63,191,156,.28); }
+.water-validation-badge.failed { color: #e5b78c; background: rgba(92,58,34,.55); border: 1px solid rgba(229,183,140,.28); }
+
+.basering-box { margin-top: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.basering-header { border-top: 0 !important; }
+.basering-title { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: #cfd8dd; }
+.basering-controls { padding: 8px 10px 10px; margin-top: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.07); background: rgba(15,18,23,.26); }
+.basering-toggles { margin-top: 8px; }
+.basering-toggles .inline-setting { min-height: 34px; padding: 4px 0; }
+.basering-label-field { margin-top: 8px; }
+.basering-label-field input { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; outline: 0; color: #e2e9e7; background: rgba(15,18,23,.38); font-size: 12px; }
+.basering-label-field input:focus { border-color: rgba(63,191,156,.42); }
+.basering-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.basering-colors .color-band { min-width: 0; }
+.basering-colors .color-band code { font-size: 11px; }
+
+.print-spec-card { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.07); background: rgba(15,18,23,.3); }
+.spec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.spec-row > span { color: #828e96; }
+.spec-row > strong { display: inline-flex; align-items: center; gap: 4px; color: #d3dce0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.spec-water.passed > strong { color: #8de0c7; }
+.spec-water.failed > strong { color: #e5b78c; }
 
 @media (max-width: 1260px) {
   .workbench { grid-template-columns: 350px minmax(280px, 1fr) 290px; gap: 9px; padding-left: 10px; padding-right: 10px; }

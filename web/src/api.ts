@@ -1,6 +1,33 @@
-import type { Bounds, GeocodeResult, Job, PaletteDefinition, Preset, PreviewData, PreviewJob, PreviewRequest, SatelliteData } from './types';
+import type {
+  BaseRingOptions,
+  Bounds,
+  GeocodeResult,
+  Job,
+  PaletteDefinition,
+  Preset,
+  PreviewData,
+  PreviewJob,
+  PreviewRequest,
+  ReverseGeocodeResult,
+  SatelliteData,
+  WaterValidationSummary,
+} from './types';
 
 export const DEFAULT_BOUNDS: Bounds = [124.643, 40.383, 124.712, 40.432];
+
+export const DEFAULT_BASE_RING: BaseRingOptions = {
+  enabled: false,
+  widthMm: 10,
+  heightMm: 5,
+  textHeightMm: 0.6,
+  style: 'raised',
+  showCoords: true,
+  showScale: true,
+  showSouth: true,
+  customLabel: '',
+  ringColor: '#2B3138',
+  textColor: '#E6ECEA',
+};
 
 export const DEFAULT_PRESETS: Preset[] = [
   { name: '蒲石河', subtitle: '辽宁 · 丹东', bounds: DEFAULT_BOUNDS },
@@ -124,6 +151,29 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<Geoc
   });
 }
 
+export async function reverseGeocode(lon: number, lat: number, signal?: AbortSignal): Promise<ReverseGeocodeResult | null> {
+  try {
+    const data = await request<{
+      lon?: number;
+      lat?: number;
+      name?: string | null;
+      displayName?: string | null;
+      display_name?: string | null;
+    }>(`/api/reverse-geocode?lon=${encodeURIComponent(lon)}&lat=${encodeURIComponent(lat)}`, { signal });
+    const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : null;
+    const displayRaw = data.displayName ?? data.display_name;
+    const displayName = typeof displayRaw === 'string' && displayRaw.trim() ? displayRaw.trim() : null;
+    return {
+      lon: typeof data.lon === 'number' ? data.lon : lon,
+      lat: typeof data.lat === 'number' ? data.lat : lat,
+      name,
+      displayName,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function postPreview(body: PreviewRequest, signal?: AbortSignal) {
   return request<PreviewData>('/api/preview', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
@@ -216,14 +266,29 @@ export function postExport(body: Record<string, unknown>) {
 }
 
 export async function getJob(jobId: string): Promise<Job> {
-  const raw = await request<Job & { result?: { downloadUrl?: string; fileName?: string; fileSize?: number; meta?: Record<string, unknown>; palette?: unknown } }>(`/api/jobs/${encodeURIComponent(jobId)}`);
+  const raw = await request<Job & {
+    result?: {
+      downloadUrl?: string;
+      fileName?: string;
+      fileSize?: number;
+      meta?: Record<string, unknown>;
+      palette?: unknown;
+      waterValidation?: WaterValidationSummary;
+    };
+  }>(`/api/jobs/${encodeURIComponent(jobId)}`);
+  const meta = raw.meta || raw.result?.meta;
+  const waterValidation =
+    raw.waterValidation ||
+    raw.result?.waterValidation ||
+    (meta?.water_validation as WaterValidationSummary | undefined);
   return {
     ...raw,
     downloadUrl: raw.downloadUrl || raw.result?.downloadUrl,
     filename: raw.filename || raw.result?.fileName,
     bytes: raw.bytes ?? raw.result?.fileSize,
-    meta: raw.meta || raw.result?.meta,
+    meta,
     palette: raw.palette || raw.result?.palette,
+    waterValidation,
   };
 }
 

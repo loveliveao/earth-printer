@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { decodeBase64 } from '../api';
-import { groundSize } from '../geo';
-import type { PaletteDefinition, PreviewData, PreviewOptions, SatelliteData } from '../types';
+import { centerOf, groundSize } from '../geo';
+import type { BaseRingOptions, PaletteDefinition, PreviewData, PreviewOptions, SatelliteData } from '../types';
 
 export type CameraView = 'perspective' | 'top' | 'reset';
 export interface CameraChange {
   azimuthDeg: number;
+  azimuthWrappedDeg: number;
   mmPerPixel: number;
 }
+
+const clampVal = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export class TerrainEngine {
   private container: HTMLElement;
@@ -21,6 +24,9 @@ export class TerrainEngine {
   private terrain: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   private pedestal: THREE.Mesh | null = null;
   private pedestalLip: THREE.Mesh | null = null;
+  private baseRingMesh: THREE.Mesh | null = null;
+  private southIndicatorMesh: THREE.Mesh | null = null;
+  private baseRingTextures: THREE.Texture[] = [];
   private grid: THREE.GridHelper;
   private data: PreviewData | null = null;
   private elevations: Float32Array = new Float32Array();
@@ -34,7 +40,11 @@ export class TerrainEngine {
   private satelliteTexture: THREE.Texture | null = null;
   private satelliteLoadGeneration = 0;
   private onCameraChange?: (state: CameraChange) => void;
-  private lastCameraState: CameraChange = { azimuthDeg: Number.NaN, mmPerPixel: Number.NaN };
+  private lastCameraState: CameraChange = {
+    azimuthDeg: Number.NaN,
+    azimuthWrappedDeg: Number.NaN,
+    mmPerPixel: Number.NaN,
+  };
   private uniforms = {
     uContourInterval: { value: 0 },
     uWaterVisible: { value: 1 },
@@ -104,16 +114,39 @@ export class TerrainEngine {
 
   private emitCameraChange() {
     if (!this.onCameraChange) return;
+    this.camera.updateMatrixWorld();
     const offset = this.camera.position.clone().sub(this.controls.target);
-    // Model north is -Z. Zero degrees means the camera is south (+Z) of the target,
-    // looking north (-Z); positive angles turn the north needle clockwise on screen.
-    const azimuthDeg = (THREE.MathUtils.radToDeg(Math.atan2(offset.x, offset.z)) + 360) % 360;
+    // Model north is world -Z. Project (0, 0, -1) into camera view space so the
+    // compass stays strictly locked to the rendered terrain across all tilts.
+    const northInCam = new THREE.Vector3(0, 0, -1).transformDirection(this.camera.matrixWorldInverse);
+    const projLen = Math.hypot(northInCam.x, northInCam.y);
+    const rawAzimuthDeg = projLen > 1e-4
+      ? (THREE.MathUtils.radToDeg(Math.atan2(northInCam.x, northInCam.y)) + 360) % 360
+      : (THREE.MathUtils.radToDeg(Math.atan2(offset.x, offset.z)) + 360) % 360;
+
+    let unwrappedDeg = rawAzimuthDeg;
+    if (Number.isFinite(this.lastCameraState.azimuthDeg)) {
+      const prevWrapped = ((this.lastCameraState.azimuthDeg % 360) + 360) % 360;
+      const delta = ((((rawAzimuthDeg - prevWrapped + 540) % 360) + 360) % 360) - 180;
+      unwrappedDeg = this.lastCameraState.azimuthDeg + delta;
+    }
+
     const distance = this.camera.position.distanceTo(this.controls.target);
     const viewportHeight = Math.max(1, this.container.clientHeight);
     const mmPerPixel = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / viewportHeight;
     const previous = this.lastCameraState;
-    if (Math.abs(previous.azimuthDeg - azimuthDeg) < 0.01 && Math.abs(previous.mmPerPixel - mmPerPixel) < 0.0001) return;
-    this.lastCameraState = { azimuthDeg, mmPerPixel };
+    if (
+      !Number.isNaN(previous.azimuthDeg) &&
+      Math.abs(previous.azimuthDeg - unwrappedDeg) < 0.01 &&
+      Math.abs(previous.mmPerPixel - mmPerPixel) < 0.0001
+    ) {
+      return;
+    }
+    this.lastCameraState = {
+      azimuthDeg: unwrappedDeg,
+      azimuthWrappedDeg: rawAzimuthDeg,
+      mmPerPixel,
+    };
     this.onCameraChange(this.lastCameraState);
   }
 
@@ -285,14 +318,24 @@ export class TerrainEngine {
   }
 
   private clearPedestal() {
-    for (const mesh of [this.pedestal, this.pedestalLip]) {
+    for (const mesh of [this.pedestal, this.pedestalLip, this.baseRingMesh, this.southIndicatorMesh]) {
       if (!mesh) continue;
       this.model.remove(mesh);
       mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
+      if (Array.isArray(mesh.material)) {
+        mesh.material.forEach((mat) => mat.dispose());
+      } else {
+        mesh.material.dispose();
+      }
     }
+    for (const tex of this.baseRingTextures) {
+      tex.dispose();
+    }
+    this.baseRingTextures = [];
     this.pedestal = null;
     this.pedestalLip = null;
+    this.baseRingMesh = null;
+    this.southIndicatorMesh = null;
   }
 
   updateOptions(options: PreviewOptions, palette: PaletteDefinition) {
@@ -367,7 +410,24 @@ export class TerrainEngine {
       colorAttribute.needsUpdate = true;
     }
 
-    const baseKey = `${options.shapeMode}-${options.modelSizeMm}-${options.baseMm}`;
+    const br = options.baseRing;
+    const baseKey = [
+      options.shapeMode,
+      options.modelSizeMm,
+      options.baseMm,
+      data.bounds.join(','),
+      br.enabled,
+      br.widthMm,
+      br.heightMm,
+      br.textHeightMm,
+      br.style,
+      br.showCoords,
+      br.showScale,
+      br.showSouth,
+      br.customLabel,
+      br.ringColor,
+      br.textColor,
+    ].join('|');
     if (force || baseKey !== this.baseSignature) {
       this.baseSignature = baseKey;
       this.rebuildPedestal();
@@ -382,29 +442,389 @@ export class TerrainEngine {
     const scale = options.modelSizeMm / Math.max(width, height);
     const widthMm = width * scale;
     const depthMm = height * scale;
+    const ringEnabled = !!options.baseRing?.enabled;
+
     let geometry: THREE.BufferGeometry;
-    let lipGeometry: THREE.BufferGeometry;
+    let lipGeometry: THREE.BufferGeometry | null = null;
     if (options.shapeMode === 'circle') {
       const radius = Math.min(widthMm, depthMm) / 2;
       geometry = new THREE.CylinderGeometry(radius, radius, options.baseMm, 96, 1, false);
-      lipGeometry = new THREE.CylinderGeometry(radius + 0.35, radius + 0.35, 0.65, 96);
+      if (!ringEnabled) lipGeometry = new THREE.CylinderGeometry(radius + 0.35, radius + 0.35, 0.65, 96);
     } else if (options.shapeMode === 'hexagon') {
       const radius = Math.min(widthMm / Math.sqrt(3), depthMm / 2);
       geometry = new THREE.CylinderGeometry(radius, radius, options.baseMm, 6, 1, false);
-      lipGeometry = new THREE.CylinderGeometry(radius + 0.25, radius + 0.25, 0.65, 6);
+      if (!ringEnabled) lipGeometry = new THREE.CylinderGeometry(radius + 0.25, radius + 0.25, 0.65, 6);
     } else {
       geometry = new THREE.BoxGeometry(widthMm, options.baseMm, depthMm);
-      lipGeometry = new THREE.BoxGeometry(widthMm + 0.55, 0.65, depthMm + 0.55);
+      if (!ringEnabled) lipGeometry = new THREE.BoxGeometry(widthMm + 0.55, 0.65, depthMm + 0.55);
     }
+
     const baseHex = options.customColors[palette.base_slot || 0] || palette.terrain_colors[palette.base_slot || 0]?.[1] || '#4E545A';
     const material = new THREE.MeshStandardMaterial({ color: new THREE.Color(baseHex).multiplyScalar(0.53), roughness: 0.88, metalness: 0.02 });
-    const lipMaterial = new THREE.MeshStandardMaterial({ color: '#22282d', roughness: 0.78, metalness: 0.08 });
     this.pedestal = new THREE.Mesh(geometry, material);
     this.pedestal.position.y = options.baseMm / 2;
-    this.pedestalLip = new THREE.Mesh(lipGeometry, lipMaterial);
-    this.pedestalLip.position.y = 0.325;
-    this.model.add(this.pedestal, this.pedestalLip);
+    this.model.add(this.pedestal);
+
+    if (lipGeometry) {
+      const lipMaterial = new THREE.MeshStandardMaterial({ color: '#22282d', roughness: 0.78, metalness: 0.08 });
+      this.pedestalLip = new THREE.Mesh(lipGeometry, lipMaterial);
+      this.pedestalLip.position.y = 0.325;
+      this.model.add(this.pedestalLip);
+    }
+
+    if (ringEnabled) {
+      this.buildBaseRing(widthMm, depthMm, width, height, options.baseRing);
+    }
+
     this.grid.position.y = -0.35;
+  }
+
+  private buildBaseRing(
+    widthMm: number,
+    depthMm: number,
+    groundWidthM: number,
+    groundHeightM: number,
+    br: BaseRingOptions,
+  ) {
+    const { data, options } = this;
+    if (!data || !options) return;
+
+    const ringW = clampVal(br.widthMm, 6, 24);
+    const ringH = clampVal(br.heightMm, 2, 15);
+    const reliefH = clampVal(br.textHeightMm, 0.3, 1.5);
+    const overlap = 0.15;
+
+    let outerHalfW = widthMm / 2 + ringW;
+    let outerHalfD = depthMm / 2 + ringW;
+    let circleInnerR = 0;
+    let hexInnerR = 0;
+
+    const outerShape = new THREE.Shape();
+    const holePath = new THREE.Path();
+
+    if (options.shapeMode === 'circle') {
+      circleInnerR = Math.min(widthMm, depthMm) / 2;
+      const rOut = circleInnerR + ringW;
+      const rHole = Math.max(1, circleInnerR - overlap);
+      outerHalfW = rOut;
+      outerHalfD = rOut;
+      outerShape.absarc(0, 0, rOut, 0, Math.PI * 2, false);
+      holePath.absarc(0, 0, rHole, 0, Math.PI * 2, true);
+    } else if (options.shapeMode === 'hexagon') {
+      hexInnerR = Math.min(widthMm / Math.sqrt(3), depthMm / 2);
+      const rOut = hexInnerR + (2 * ringW) / Math.sqrt(3);
+      const rHole = Math.max(1, hexInnerR - (2 * overlap) / Math.sqrt(3));
+      outerHalfW = (rOut * Math.sqrt(3)) / 2;
+      outerHalfD = rOut;
+      for (let i = 0; i < 6; i += 1) {
+        const angle = Math.PI / 2 + i * (Math.PI / 3);
+        const px = rOut * Math.cos(angle);
+        const py = rOut * Math.sin(angle);
+        if (i === 0) outerShape.moveTo(px, py);
+        else outerShape.lineTo(px, py);
+      }
+      outerShape.closePath();
+      for (let i = 0; i < 6; i += 1) {
+        const angle = Math.PI / 2 - i * (Math.PI / 3);
+        const px = rHole * Math.cos(angle);
+        const py = rHole * Math.sin(angle);
+        if (i === 0) holePath.moveTo(px, py);
+        else holePath.lineTo(px, py);
+      }
+      holePath.closePath();
+    } else {
+      const innerHalfW = Math.max(1, widthMm / 2 - overlap);
+      const innerHalfD = Math.max(1, depthMm / 2 - overlap);
+      outerShape.moveTo(-outerHalfW, -outerHalfD);
+      outerShape.lineTo(outerHalfW, -outerHalfD);
+      outerShape.lineTo(outerHalfW, outerHalfD);
+      outerShape.lineTo(-outerHalfW, outerHalfD);
+      outerShape.closePath();
+
+      holePath.moveTo(-innerHalfW, -innerHalfD);
+      holePath.lineTo(-innerHalfW, innerHalfD);
+      holePath.lineTo(innerHalfW, innerHalfD);
+      holePath.lineTo(innerHalfW, -innerHalfD);
+      holePath.closePath();
+    }
+    outerShape.holes.push(holePath);
+
+    const ringGeo = new THREE.ExtrudeGeometry(outerShape, {
+      depth: ringH,
+      bevelEnabled: false,
+      curveSegments: 96,
+    });
+    ringGeo.rotateX(-Math.PI / 2);
+
+    // Normalize top-cap UVs to [0, 1] over the outer bounding box so the
+    // CanvasTexture & bumpMap align 1:1 with model X (West->East) & Z (North->South).
+    const pos = ringGeo.getAttribute('position') as THREE.BufferAttribute;
+    const uv = ringGeo.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i += 1) {
+      const y = pos.getY(i);
+      if (y > ringH - 0.01) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const u = clampVal((x + outerHalfW) / (2 * outerHalfW), 0, 1);
+        const v = clampVal((outerHalfD - z) / (2 * outerHalfD), 0, 1);
+        uv.setXY(i, u, v);
+      } else {
+        uv.setXY(i, 0.002, 0.002);
+      }
+    }
+    uv.needsUpdate = true;
+
+    const canvasW = 1280;
+    const canvasH = Math.max(256, Math.round((canvasW * outerHalfD) / outerHalfW));
+    const mmToPx = canvasW / (2 * outerHalfW);
+    const toPxX = (xMm: number) => (xMm + outerHalfW) * mmToPx;
+    const toPxY = (zMm: number) => (zMm + outerHalfD) * mmToPx;
+
+    const colorCanvas = document.createElement('canvas');
+    colorCanvas.width = canvasW;
+    colorCanvas.height = canvasH;
+    const colorCtx = colorCanvas.getContext('2d');
+
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = canvasW;
+    bumpCanvas.height = canvasH;
+    const bumpCtx = bumpCanvas.getContext('2d');
+
+    if (colorCtx && bumpCtx) {
+      colorCtx.fillStyle = br.ringColor || '#2B3138';
+      colorCtx.fillRect(0, 0, canvasW, canvasH);
+
+      bumpCtx.fillStyle = br.style === 'engraved' ? '#d8d8d8' : br.style === 'raised' ? '#383838' : '#808080';
+      bumpCtx.fillRect(0, 0, canvasW, canvasH);
+
+      const [cLon, cLat] = centerOf(data.bounds);
+      const coordsText = br.showCoords
+        ? `${Math.abs(cLat).toFixed(3)}°${cLat >= 0 ? 'N' : 'S'} ${Math.abs(cLon).toFixed(3)}°${cLon >= 0 ? 'E' : 'W'}`
+        : '';
+      const maxGroundM = Math.max(groundWidthM, groundHeightM);
+      const spanKm = maxGroundM / 1000;
+      let scaleDenom = Math.max(1, Math.round((maxGroundM * 1000) / options.modelSizeMm));
+      if (scaleDenom >= 1000) scaleDenom = Math.round(scaleDenom / 100) * 100;
+      const scaleText = br.showScale ? `${spanKm.toFixed(1)}km · 1:${scaleDenom.toLocaleString('en-US')}` : '';
+      const southText = br.showSouth ? '▼ 南 S' : '';
+      const customText = (br.customLabel || '').trim().slice(0, 24);
+
+      const fontMm = clampVal(ringW * 0.42, 2.4, 5.6);
+      const fontPx = fontMm * mmToPx;
+      const fontSpec = `600 ${fontPx.toFixed(1)}px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "DM Sans", sans-serif`;
+
+      const textFill = br.textColor || '#E6ECEA';
+      const bumpFill = br.style === 'engraved' ? '#121212' : br.style === 'raised' ? '#ffffff' : '#808080';
+
+      const drawTextAt = (
+        text: string,
+        xMm: number,
+        zMm: number,
+        angleRad: number,
+        align: CanvasTextAlign = 'center',
+        scaleFactor = 1,
+      ) => {
+        if (!text) return;
+        for (const [ctx, fill] of [[colorCtx, textFill], [bumpCtx, bumpFill]] as const) {
+          ctx.save();
+          ctx.translate(toPxX(xMm), toPxY(zMm));
+          ctx.rotate(angleRad);
+          ctx.fillStyle = fill;
+          ctx.font = `600 ${(fontPx * scaleFactor).toFixed(1)}px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "DM Sans", sans-serif`;
+          ctx.textAlign = align;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        }
+      };
+
+      const drawArcText = (
+        text: string,
+        centerAngleRad: number,
+        radiusMm: number,
+        topHalf: boolean,
+        scaleFactor = 1,
+      ) => {
+        if (!text) return;
+        colorCtx.save();
+        colorCtx.font = `600 ${(fontPx * scaleFactor).toFixed(1)}px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "DM Sans", sans-serif`;
+        const chars = Array.from(text);
+        const charWidths = chars.map((ch) => Math.max(4, colorCtx.measureText(ch).width / mmToPx));
+        colorCtx.restore();
+
+        const spacingMm = fontMm * 0.08 * scaleFactor;
+        const totalArcMm = charWidths.reduce((sum, w) => sum + w, 0) + Math.max(0, chars.length - 1) * spacingMm;
+        const totalAngle = totalArcMm / Math.max(10, radiusMm);
+        let cursorAngle = topHalf ? centerAngleRad - totalAngle / 2 : centerAngleRad + totalAngle / 2;
+
+        for (let i = 0; i < chars.length; i += 1) {
+          const halfChar = charWidths[i] / 2;
+          cursorAngle += topHalf ? halfChar / radiusMm : -halfChar / radiusMm;
+          const xMm = radiusMm * Math.cos(cursorAngle);
+          const zMm = radiusMm * Math.sin(cursorAngle);
+          const rot = topHalf ? cursorAngle + Math.PI / 2 : cursorAngle - Math.PI / 2;
+          drawTextAt(chars[i], xMm, zMm, rot, 'center', scaleFactor);
+          cursorAngle += topHalf
+            ? (halfChar + spacingMm) / radiusMm
+            : -(halfChar + spacingMm) / radiusMm;
+        }
+      };
+
+      const drawScaleBar = (xMm: number, zMm: number, barWidthMm: number) => {
+        const barH = Math.max(0.7, fontMm * 0.16);
+        const tickH = barH * 2.2;
+        for (const [ctx, fill] of [[colorCtx, textFill], [bumpCtx, bumpFill]] as const) {
+          ctx.save();
+          ctx.fillStyle = fill;
+          ctx.fillRect(toPxX(xMm - barWidthMm), toPxY(zMm - barH / 2), barWidthMm * mmToPx, barH * mmToPx);
+          ctx.fillRect(toPxX(xMm - barWidthMm), toPxY(zMm - tickH / 2), Math.max(1.5, 0.5 * mmToPx), tickH * mmToPx);
+          ctx.fillRect(toPxX(xMm - 0.5), toPxY(zMm - tickH / 2), Math.max(1.5, 0.5 * mmToPx), tickH * mmToPx);
+          ctx.restore();
+        }
+      };
+
+      colorCtx.font = fontSpec;
+      if (options.shapeMode === 'circle') {
+        const rMid = circleInnerR + ringW * 0.5;
+        if (southText) drawArcText(southText, Math.PI / 2, rMid, false, 0.92);
+        if (coordsText && customText) {
+          drawArcText(coordsText, -Math.PI * 0.68, rMid, true, 0.84);
+          drawArcText(customText, -Math.PI * 0.32, rMid, true, 0.84);
+        } else if (coordsText) {
+          drawArcText(coordsText, -Math.PI / 2, rMid, true, 0.88);
+        } else if (customText) {
+          drawArcText(customText, -Math.PI / 2, rMid, true, 0.88);
+        }
+        if (scaleText) {
+          drawArcText(scaleText, Math.PI * 0.12, rMid, false, 0.82);
+        }
+      } else if (options.shapeMode === 'hexagon') {
+        const apothemMid = (hexInnerR * Math.sqrt(3)) / 2 + ringW * 0.5;
+        const edgeLen = hexInnerR * 0.86;
+        // NW edge: normal (-0.5, -sqrt(3)/2), tangent (+sqrt(3)/2, -0.5) => angle -30 deg
+        if (coordsText) {
+          drawTextAt(
+            coordsText,
+            -apothemMid * 0.5,
+            -apothemMid * (Math.sqrt(3) / 2),
+            -Math.PI / 6,
+            'center',
+            Math.min(0.84, edgeLen / Math.max(20, coordsText.length * fontMm * 0.52)),
+          );
+        }
+        // NE edge: normal (+0.5, -sqrt(3)/2), tangent (+sqrt(3)/2, +0.5) => angle +30 deg
+        if (customText) {
+          drawTextAt(
+            customText,
+            apothemMid * 0.5,
+            -apothemMid * (Math.sqrt(3) / 2),
+            Math.PI / 6,
+            'center',
+            0.84,
+          );
+        }
+        // SE edge: normal (+0.5, +sqrt(3)/2) => angle -30 deg (upright from south)
+        if (scaleText) {
+          drawTextAt(
+            scaleText,
+            apothemMid * 0.5,
+            apothemMid * (Math.sqrt(3) / 2),
+            -Math.PI / 6,
+            'center',
+            0.80,
+          );
+        }
+        // South corner/chamfer badge inside mitred vertex
+        if (southText) {
+          drawTextAt(southText, 0, hexInnerR + ringW * 0.42, 0, 'center', 0.82);
+        }
+      } else {
+        const zNorth = -(depthMm / 2 + ringW * 0.5);
+        const zSouth = depthMm / 2 + ringW * 0.5;
+        const padX = Math.max(2, widthMm * 0.03);
+        if (coordsText && customText) {
+          drawTextAt(coordsText, -widthMm / 2 + padX, zNorth, 0, 'left', 0.92);
+          drawTextAt(customText, widthMm / 2 - padX, zNorth, 0, 'right', 0.92);
+        } else if (coordsText) {
+          drawTextAt(coordsText, 0, zNorth, 0, 'center', 0.95);
+        } else if (customText) {
+          drawTextAt(customText, 0, zNorth, 0, 'center', 0.95);
+        }
+
+        if (southText && scaleText) {
+          drawTextAt(southText, -widthMm / 2 + padX, zSouth, 0, 'left', 0.92);
+          drawTextAt(scaleText, widthMm / 2 - padX, zSouth, 0, 'right', 0.9);
+          drawScaleBar(widthMm / 2 - padX - 42, zSouth, 12);
+        } else if (southText) {
+          drawTextAt(southText, 0, zSouth, 0, 'center', 0.95);
+        } else if (scaleText) {
+          drawTextAt(scaleText, 0, zSouth, 0, 'center', 0.95);
+        }
+      }
+    }
+
+    const colorTex = new THREE.CanvasTexture(colorCanvas);
+    colorTex.colorSpace = THREE.SRGBColorSpace;
+    colorTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    colorTex.needsUpdate = true;
+
+    const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+    bumpTex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    bumpTex.needsUpdate = true;
+
+    this.baseRingTextures.push(colorTex, bumpTex);
+
+    const capMat = new THREE.MeshStandardMaterial({
+      map: colorTex,
+      bumpMap: br.style === 'flat' ? null : bumpTex,
+      bumpScale: br.style === 'flat' ? 0 : reliefH * 1.4,
+      roughness: 0.78,
+      metalness: 0.05,
+    });
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: br.ringColor || '#2B3138',
+      roughness: 0.82,
+      metalness: 0.06,
+    });
+
+    this.baseRingMesh = new THREE.Mesh(ringGeo, [capMat, sideMat]);
+    this.model.add(this.baseRingMesh);
+
+    if (br.showSouth) {
+      const pointerSize = clampVal(ringW * 0.22, 1.4, 3.2);
+      const pointerShape = new THREE.Shape();
+      // Pointing in -sy (which becomes +Z = South after rotateX(-PI/2)).
+      pointerShape.moveTo(0, -pointerSize);
+      pointerShape.lineTo(-pointerSize * 0.82, pointerSize * 0.55);
+      pointerShape.lineTo(pointerSize * 0.82, pointerSize * 0.55);
+      pointerShape.closePath();
+
+      const indicatorDepth = br.style === 'flat' ? 0.08 : reliefH;
+      const pointerGeo = new THREE.ExtrudeGeometry(pointerShape, {
+        depth: indicatorDepth,
+        bevelEnabled: false,
+      });
+      pointerGeo.rotateX(-Math.PI / 2);
+
+      const pointerMat = new THREE.MeshStandardMaterial({
+        color: br.textColor || '#E6ECEA',
+        roughness: 0.65,
+        metalness: 0.08,
+      });
+      this.southIndicatorMesh = new THREE.Mesh(pointerGeo, pointerMat);
+      const zSouthRim = options.shapeMode === 'circle'
+        ? circleInnerR + ringW * 0.84
+        : options.shapeMode === 'hexagon'
+          ? hexInnerR + ringW * 0.82
+          : depthMm / 2 + ringW * 0.82;
+      const yIndicator = br.style === 'engraved'
+        ? Math.max(0.4, ringH - reliefH * 0.6)
+        : br.style === 'flat'
+          ? ringH - 0.02
+          : ringH - 0.02;
+      this.southIndicatorMesh.position.set(0, yIndicator, zSouthRim);
+      this.model.add(this.southIndicatorMesh);
+    }
   }
 
   setView(view: CameraView) {

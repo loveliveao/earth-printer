@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import math
+import re
 import shutil
 import threading
 import time
@@ -33,6 +34,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
 import data_fetcher
+from base_ring import BaseRingConfig
 from data_fetcher import ATTRIBUTION, normalize_bounds
 from engine import (
     PALETTES,
@@ -44,6 +46,7 @@ from engine import (
     export_glb_bytes,
     export_stl_bytes,
     ground_size_m,
+    prepare_water_relief,
     sanitize_dem,
 )
 
@@ -111,6 +114,20 @@ class SatelliteRequest(BoundsMixin):
     maxPx: int = 1024
 
 
+class BaseRingRequest(BaseModel):
+    enabled: bool = False
+    widthMm: float = 10.0
+    heightMm: float = 5.0
+    textHeightMm: float = 0.6
+    style: Literal["raised", "engraved", "flat"] = "raised"
+    showCoords: bool = True
+    showScale: bool = True
+    showSouth: bool = True
+    customLabel: str = ""
+    ringColor: str = "#2B3138"
+    textColor: str = "#E6ECEA"
+
+
 class ExportRequest(BoundsMixin):
     shapeMode: Literal["rect", "circle", "hexagon"] = "rect"
     cols: int = 384
@@ -126,6 +143,7 @@ class ExportRequest(BoundsMixin):
     smoothContours: bool = True
     format: Literal["3mf", "stl", "glb", "glb-satellite"] = "3mf"
     title: str = "GeoRelief_Model"
+    baseRing: BaseRingRequest | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +211,7 @@ def _sanitize_title(raw: str | None) -> str:
         ch if (ch.isalnum() or ch in "-_") else "_"
         for ch in (raw or "GeoRelief_Model").strip()
     )
-    cleaned = cleaned.strip("._-")[:80]
+    cleaned = re.sub(r"_+", "_", cleaned).strip("._-")[:80]
     return cleaned or "GeoRelief_Model"
 
 
@@ -237,6 +255,47 @@ def _collect_water(
     return merged, structures, list(warnings) + list(ndwi_warnings)
 
 
+def _validate_preview_water(
+    dem_preview: np.ndarray,
+    clean_wbs: list[tuple[WaterBody, np.ndarray, float | None]],
+    supports: list[np.ndarray] | None = None,
+    tolerance_m: float = 0.05,
+) -> dict[str, Any]:
+    bodies_info: list[dict[str, Any]] = []
+    max_dev_m = 0.0
+    for idx, (wb, m, lvl) in enumerate(clean_wbs):
+        if wb.kind != "flat" or lvl is None:
+            continue
+        region = (
+            supports[idx]
+            if (supports is not None and idx < len(supports) and supports[idx].shape == dem_preview.shape)
+            else m
+        )
+        if not region.any():
+            continue
+        vals = dem_preview[region].astype(np.float64)
+        dev = float(np.max(np.abs(vals - float(lvl))))
+        max_dev_m = max(max_dev_m, dev)
+        bodies_info.append(
+            {
+                "name": wb.name,
+                "levelM": round(float(lvl), 2),
+                "pixelCount": int(region.sum()),
+                "maxElevDeviationM": round(dev, 5),
+                "isHorizontal": bool(dev <= tolerance_m),
+            }
+        )
+    passed = all(b["isHorizontal"] for b in bodies_info) if bodies_info else True
+    return {
+        "checked": True,
+        "passed": bool(passed),
+        "flatWaterCount": len(bodies_info),
+        "maxElevDeviationM": round(max_dev_m, 5),
+        "toleranceM": float(tolerance_m),
+        "bodies": bodies_info,
+    }
+
+
 def build_preview_payload(
     req: PreviewRequest,
     bounds: tuple[float, float, float, float],
@@ -261,28 +320,48 @@ def build_preview_payload(
     except Exception as exc:
         bodies, warnings = [], [f"水系识别失败，已按无水体显示：{exc}"]
 
-    water_mask = np.zeros(dem.shape, dtype=bool)
+    dem_preview = dem.astype(np.float32).copy()
+    if req.waterMode != "none" and bodies:
+        relief_m, clean_wbs, _phis, supports = prepare_water_relief(
+            dem_preview, bodies, smooth_contours=True
+        )
+        dem_preview = relief_m.astype(np.float32)
+        water_validation = _validate_preview_water(
+            dem_preview, clean_wbs, supports=supports, tolerance_m=0.05
+        )
+    else:
+        water_validation = {
+            "checked": True,
+            "passed": True,
+            "flatWaterCount": 0,
+            "maxElevDeviationM": 0.0,
+            "toleranceM": 0.05,
+            "bodies": [],
+        }
+
+    water_mask = np.zeros(dem_preview.shape, dtype=bool)
     for wb in bodies:
-        if wb.mask.shape == dem.shape:
+        if wb.mask.shape == dem_preview.shape:
             water_mask |= wb.mask
 
     if progress_cb:
         progress_cb("payload", 0.9, "构建预览网格载荷...")
     gw, gh = ground_size_m(bounds)
-    rows, cols_actual = dem.shape
+    rows, cols_actual = dem_preview.shape
     payload = {
         "bounds": list(bounds),
         "rows": int(rows),
         "cols": int(cols_actual),
         "groundWidthM": round(gw, 1),
         "groundHeightM": round(gh, 1),
-        "minElevM": round(float(np.min(dem)), 2),
-        "maxElevM": round(float(np.max(dem)), 2),
-        "demF32Base64": _b64_f32(dem),
+        "minElevM": round(float(np.min(dem_preview)), 2),
+        "maxElevM": round(float(np.max(dem_preview)), 2),
+        "demF32Base64": _b64_f32(dem_preview),
         "waterMaskU8Base64": _b64_u8(water_mask.astype(np.uint8)),
         "waterPixelCount": int((water_mask > 0).sum()),
         "waterModeUsed": req.waterMode,
-        "waterLevels": _water_levels(bodies, dem),
+        "waterLevels": _water_levels(bodies, dem_preview),
+        "waterValidation": water_validation,
         "warnings": _dedupe(warnings),
         "attribution": ATTRIBUTION,
         "meta": meta,
@@ -368,6 +447,27 @@ def geocode(
 ) -> dict[str, Any]:
     results = data_fetcher.geocode_search(q, limit)
     return {"query": q, "results": results}
+
+
+@app.get("/api/reverse-geocode")
+def reverse_geocode(
+    lon: float = Query(..., ge=-180.0, le=180.0),
+    lat: float = Query(..., ge=-90.0, le=90.0),
+) -> dict[str, Any]:
+    info = data_fetcher.reverse_geocode(lon, lat)
+    if not info:
+        return {
+            "lon": round(float(lon), 6),
+            "lat": round(float(lat), 6),
+            "name": None,
+            "displayName": None,
+        }
+    return {
+        "lon": info.get("lon", round(float(lon), 6)),
+        "lat": info.get("lat", round(float(lat), 6)),
+        "name": info.get("name"),
+        "displayName": info.get("displayName"),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -544,6 +644,21 @@ def export_model(
     if req.paletteId not in PALETTES:
         raise RuntimeError(f"未知的配色方案「{req.paletteId}」，请在设置中重新选择配色")
     safe_title = _sanitize_title(req.title)
+    base_ring_cfg = None
+    if req.baseRing is not None and req.baseRing.enabled:
+        base_ring_cfg = BaseRingConfig(
+            enabled=True,
+            width_mm=_clamp_float(req.baseRing.widthMm, 6.0, 24.0),
+            height_mm=_clamp_float(req.baseRing.heightMm, 2.0, 15.0),
+            text_height_mm=_clamp_float(req.baseRing.textHeightMm, 0.3, 1.5),
+            style=req.baseRing.style,
+            show_coords=bool(req.baseRing.showCoords),
+            show_scale=bool(req.baseRing.showScale),
+            show_south=bool(req.baseRing.showSouth),
+            custom_label=(req.baseRing.customLabel or "").strip()[:24],
+            ring_color=req.baseRing.ringColor,
+            text_color=req.baseRing.textColor,
+        )
     cfg = BuildConfig(
         bounds=bounds,
         shape_mode=req.shapeMode,
@@ -555,6 +670,7 @@ def export_model(
         custom_colors=req.customColors,
         smooth_contours=bool(req.smoothContours),
         title=safe_title,
+        base_ring=base_ring_cfg,
     )
     if progress_cb:
         progress_cb("mesh", 0.82, "构建三维地形与水体网格...")
@@ -662,6 +778,7 @@ def _run_export(job_id: str, req: ExportRequest) -> None:
                     "warnings": _dedupe(warnings),
                     "manifold": {"badEdges": bad_edges, "badHalfEdges": bad_half_edges},
                     "meta": model["meta"],
+                    "waterValidation": model["meta"].get("water_validation"),
                     "thresholdsM": model["thresholds_m"],
                     "palette": [{"name": n, "hex": h} for n, h in model["palette"]],
                     "shapeMode": req.shapeMode,

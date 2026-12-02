@@ -82,8 +82,8 @@ const lat = north - (y + 0.5) / meta.height * (north - south);
 ## 4. 复现命令
 
 ```bash
-cd geo-relief
-npm install --cache /workspace/VibeCoding/scratch/npm-cache    # geotiff ^2.1.3, sharp ^0.34.5
+cd /workspace/geo-relief
+npm install                      # geotiff ^2.1.3, sharp ^0.34.5
 node scripts/acquire-data.mjs    # 下载源 -> 裁剪 DEM -> 重投影影像 -> 写 data/dem 与 data/imagery
 node scripts/verify-data.mjs     # 18 项校验 -> 写 data/validation.json（任一失败 exit 1）
 ```

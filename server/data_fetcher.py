@@ -34,7 +34,7 @@ import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.ops import unary_union
 
-from engine import WaterBody, components, ground_size_m, sanitize_dem
+from engine import WaterBody, components, dilate, erode, fill_holes, ground_size_m, sanitize_dem
 
 SERVER_DIR = Path(__file__).resolve().parent
 REPO_DIR = SERVER_DIR.parent
@@ -71,6 +71,8 @@ OVERPASS_ENDPOINTS = (
     "https://overpass.kumi.systems/api/interpreter",
 )
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
+NOMINATIM_REVERSE_TIMEOUT_S = 4.0
 USER_AGENT = "geo-relief-webapp/1.0"
 
 ATTRIBUTION = (
@@ -491,13 +493,46 @@ def _relation_polygons(el: dict) -> list[Polygon]:
 def _water_kind(tags: dict, closed: bool) -> str:
     if not closed:
         return "river"
+    water_tag = (tags.get("water") or "").lower()
+    landuse = (tags.get("landuse") or "").lower()
     waterway = (tags.get("waterway") or "").lower()
     name = (tags.get("name") or tags.get("name:zh") or "").lower()
+    if (
+        water_tag in ("reservoir", "lake", "pond", "basin")
+        or landuse in ("reservoir", "basin")
+        or any(k in name for k in ("水库", "湖", "池", "reservoir", "lake", "pond"))
+    ):
+        return "flat"
     if waterway in ("river", "stream", "canal", "riverbank"):
         return "flat" if waterway == "riverbank" else "river"
     if any(k in name for k in ("river", "stream", "creek", "河", "溪")):
         return "river"
     return "flat"
+
+
+def compute_flat_level_m(dem: np.ndarray, mask: np.ndarray) -> float:
+    """Estimate water surface elevation for a flat water body.
+
+    Preserves median elevation when DEM relief inside the mask is small (< 12 m),
+    and uses a rim-aware shoreline level when the DEM predates impoundment.
+    """
+    vals = np.asarray(dem[mask], dtype=np.float64)
+    vals = vals[np.isfinite(vals)]
+    if vals.size == 0:
+        return 0.0
+    p10, p90 = np.percentile(vals, [10, 90])
+    med = float(np.median(vals))
+    if float(p90 - p10) < 12.0:
+        return med
+    bank = dilate(mask, 1) & ~mask
+    if bank.any():
+        bank_vals = np.asarray(dem[bank], dtype=np.float64)
+        bank_vals = bank_vals[np.isfinite(bank_vals)]
+        if bank_vals.size > 0:
+            p25_bank = float(np.percentile(bank_vals, 25))
+            p80_in = float(np.percentile(vals, 80))
+            return max(med, min(p25_bank, p80_in))
+    return max(med, float(np.percentile(vals, 75)))
 
 
 def _water_name(tags: dict, idx: int) -> str:
@@ -586,8 +621,18 @@ def fetch_osm_features(
     cache_path = CACHE_DIR / f"osm_{key}.json"
     cached = _load_osm_cache(cache_path, rows, cols)
     if cached is not None:
+        bodies_c, fc_c, warn_c = cached
+        if dem is not None:
+            for wb in bodies_c:
+                if (
+                    wb.kind == "flat"
+                    and wb.level_m is None
+                    and wb.mask.shape == dem.shape
+                    and wb.mask.any()
+                ):
+                    wb.level_m = compute_flat_level_m(dem, wb.mask)
         _report_progress(progress_cb, "osm", 0.48, "已命中 OSM 缓存")
-        return cached
+        return bodies_c, fc_c, warn_c
 
     _report_progress(progress_cb, "osm", 0.36, "请求 Overpass 水系数据...")
     warnings: list[str] = []
@@ -705,12 +750,14 @@ def fetch_osm_features(
             mask = _rasterize_polygons([poly], rows, cols, bb)
             if int(mask.sum()) < 6:
                 continue
+            kind = _water_kind(tags, closed=True)
+            level_m = compute_flat_level_m(dem, mask) if (dem is not None and kind == "flat") else None
             water_bodies.append(
                 WaterBody(
                     name=name,
                     mask=mask,
-                    kind=_water_kind(tags, closed=True),
-                    level_m=None,
+                    kind=kind,
+                    level_m=level_m,
                 )
             )
         if river_lines:
@@ -933,9 +980,19 @@ def fetch_ndwi_water(
     slope = _slope_degrees(dem, bb)
     finite = np.isfinite(ndwi)
     # Weak signals remain restricted to low slopes to reject terrain shadows.
-    # Stronger water signals are allowed in steep terrain where mountain
-    # reservoirs and narrow dam pools would otherwise be erased.
-    candidate = finite & (((ndwi > 0.08) & (slope < 15.0)) | ((ndwi >= 0.12) & (slope < 35.0)))
+    # Stronger water signals are allowed on steeper slopes where mountain
+    # reservoirs and excavated dam pools would otherwise be erased.
+    candidate = finite & (
+        ((ndwi > 0.08) & (slope < 15.0))
+        | ((ndwi >= 0.12) & (slope < 35.0))
+        | ((ndwi >= 0.25) & (slope < 55.0))
+    )
+
+    gw, gh = ground_size_m(bb)
+    px_w_m = gw / max(cols - 1, 1)
+    px_h_m = gh / max(rows - 1, 1)
+    px_m = math.sqrt(px_w_m * px_h_m)
+    px_area_m2 = px_w_m * px_h_m
 
     found: list[WaterBody] = []
     for comp in components(candidate):
@@ -953,9 +1010,46 @@ def fetch_ndwi_water(
         vals = dem[mask]
         if vals.size == 0:
             continue
+
         p10, p90 = np.percentile(vals, [10, 90])
-        kind = "flat" if float(p90 - p10) < 12.0 else "river"
-        level = float(np.median(vals)) if kind == "flat" else None
+        area_px = int(mask.sum())
+        area_m2 = float(area_px) * px_area_m2
+        er = mask.copy()
+        erode_steps = 0
+        while er.any():
+            erode_steps += 1
+            er = erode(er, 1)
+        max_halfwidth_m = float(erode_steps) * px_m
+        perim_px = int((mask & ~erode(mask, 1)).sum())
+        compactness = (4.0 * math.pi * float(area_px)) / max(1.0, float(perim_px * perim_px))
+        touches_edges = (
+            int(mask[0, :].any())
+            + int(mask[-1, :].any())
+            + int(mask[:, 0].any())
+            + int(mask[:, -1].any())
+        ) >= 2
+        is_edge_to_edge_river = (
+            touches_edges and (compactness < 0.15) and (max_halfwidth_m < 150.0)
+        )
+        is_flat = (float(p90 - p10) < 12.0) or (
+            strong_component
+            and ((max_halfwidth_m >= 110.0) or (compactness >= 0.18 and area_m2 >= 40_000.0))
+            and (not is_edge_to_edge_river)
+        )
+        kind = "flat" if is_flat else "river"
+        if kind == "flat":
+            filled = fill_holes(mask)
+            holes = filled & ~mask
+            if holes.any():
+                for hcomp in components(holes):
+                    if len(hcomp) <= 25:
+                        hr, hc = zip(*hcomp)
+                        hr_arr, hc_arr = np.asarray(hr), np.asarray(hc)
+                        if not occupied[hr_arr, hc_arr].any():
+                            mask[hr_arr, hc_arr] = True
+            level = compute_flat_level_m(dem, mask)
+        else:
+            level = None
         found.append(
             WaterBody(name=f"NDWI_{len(found) + 1}", mask=mask, kind=kind, level_m=level)
         )
@@ -1139,3 +1233,102 @@ def geocode_search(query: str, limit: int = 6) -> list[dict]:
         cache_payload["negativeUntil"] = time.time() + NEGATIVE_CACHE_TTL_S
     _write_json(cache_path, cache_payload)
     return results
+
+
+def reverse_geocode(lon: float, lat: float) -> dict[str, Any] | None:
+    """Reverse-geocode ``(lon, lat)`` via Nominatim (4s timeout, 7-day cache).
+
+    Returns ``{"lon": lon, "lat": lat, "name": ..., "displayName": ...}`` or
+    ``None`` when offline, timed out, or unresolvable. Never raises.
+    """
+    try:
+        lon_f = float(lon)
+        lat_f = float(lat)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(lon_f) and math.isfinite(lat_f)):
+        return None
+    if not (-180.0 <= lon_f <= 180.0 and -90.0 <= lat_f <= 90.0):
+        return None
+
+    key = hashlib.sha256(f"{lat_f:.5f},{lon_f:.5f}".encode("utf-8")).hexdigest()[:24]
+    cache_path = CACHE_DIR / f"revgeo_{key}.json"
+    cached = _read_json(cache_path)
+    if cached and time.time() - float(cached.get("ts", 0)) < NOMINATIM_CACHE_TTL_S:
+        res = cached.get("result")
+        if isinstance(res, dict) and res.get("name"):
+            return res
+    if cached and float(cached.get("negativeUntil") or 0.0) > time.time():
+        return None
+
+    try:
+        resp = requests.get(
+            NOMINATIM_REVERSE_URL,
+            params={
+                "format": "jsonv2",
+                "lat": f"{lat_f:.5f}",
+                "lon": f"{lon_f:.5f}",
+                "zoom": 12,
+                "accept-language": "zh-CN,en",
+                "addressdetails": 1,
+            },
+            headers={"User-Agent": USER_AGENT, "Accept-Language": "zh-CN,en"},
+            timeout=NOMINATIM_REVERSE_TIMEOUT_S,
+        )
+        resp.raise_for_status()
+        item = resp.json()
+    except Exception:
+        return None
+
+    if not isinstance(item, dict) or item.get("error"):
+        try:
+            _write_json(
+                cache_path,
+                {"ts": time.time(), "lon": lon_f, "lat": lat_f, "negativeUntil": time.time() + NEGATIVE_CACHE_TTL_S},
+            )
+        except Exception:
+            pass
+        return None
+
+    address = item.get("address") or {}
+    display_name = (item.get("display_name") or "").strip() or None
+    name = (item.get("name") or "").strip()
+    if not name and isinstance(address, dict):
+        for k in (
+            "town",
+            "village",
+            "suburb",
+            "hamlet",
+            "county",
+            "city_district",
+            "district",
+            "city",
+            "municipality",
+            "state",
+            "country",
+        ):
+            val = address.get(k)
+            if isinstance(val, str) and val.strip():
+                name = val.strip()
+                break
+    if not name and display_name:
+        name = display_name.split(",")[0].strip()
+
+    if not name:
+        return None
+
+    result = {
+        "lon": round(lon_f, 6),
+        "lat": round(lat_f, 6),
+        "name": name,
+        "displayName": display_name or name,
+        "address": address,
+    }
+    try:
+        _write_json(
+            cache_path,
+            {"ts": time.time(), "lon": lon_f, "lat": lat_f, "result": result},
+        )
+    except Exception:
+        pass
+    return result

@@ -28,6 +28,7 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon, box, shape
 
+from base_ring import BaseRingConfig, build_base_ring_meshes
 from satprint.terrain import BBox, gaussian_smooth
 
 SPLIT_T_CLAMP = 0.05
@@ -134,6 +135,7 @@ class BuildConfig:
     water_sigma: float = 1.4
     min_island_px: int = 12
     title: str = "GeoRelief_3D"
+    base_ring: BaseRingConfig | None = None
 
 
 def ground_size_m(bounds: tuple[float, float, float, float]) -> tuple[float, float]:
@@ -217,6 +219,9 @@ def split_top_sheet_by_scalar(
     neg_color: int | None = None,
     pin_z: float | None = None,
     drop_neg: bool = False,
+    face_tags: np.ndarray | None = None,
+    pos_tag: int | None = None,
+    neg_tag: int | None = None,
 ):
     """Exact marching-triangles iso-contour cut on an open 2D top surface sheet.
 
@@ -224,6 +229,8 @@ def split_top_sheet_by_scalar(
       parent face's existing colour (used for outer circle/hexagon clipping).
     * If drop_neg is True, triangles on the scalar < 0 side are discarded.
     * If pin_z is set, newly created contour vertices get z = pin_z.
+    * If face_tags is provided, integer per-face tags are propagated (and updated
+      with pos_tag / neg_tag when provided) and returned as the 6th element.
     """
     n_verts = len(verts)
     new_verts_list: list[np.ndarray] = []
@@ -253,7 +260,7 @@ def split_top_sheet_by_scalar(
         edge_split[key] = vid
         return vid
 
-    def emit_quad(p1: int, b: int, c: int, p2: int, col: int, out_f, out_c):
+    def emit_quad(p1: int, b: int, c: int, p2: int, col: int, out_f, out_c, tag: int | None = None, out_t=None):
         vp1 = verts[p1] if p1 < n_verts else new_verts_list[p1 - n_verts]
         vb = verts[b] if b < n_verts else new_verts_list[b - n_verts]
         vc = verts[c] if c < n_verts else new_verts_list[c - n_verts]
@@ -268,6 +275,9 @@ def split_top_sheet_by_scalar(
             out_f.append((b, c, p2))
         out_c.append(col)
         out_c.append(col)
+        if out_t is not None:
+            out_t.append(tag)
+            out_t.append(tag)
 
     s0 = scalar[faces[:, 0]] >= 0.0
     s1 = scalar[faces[:, 1]] >= 0.0
@@ -313,8 +323,17 @@ def split_top_sheet_by_scalar(
     if neg_color is not None and not drop_neg:
         out_colors_arr[all_neg[keep_mask]] = neg_color
 
+    out_tags_arr = None
+    if face_tags is not None:
+        out_tags_arr = face_tags[keep_mask].copy()
+        if pos_tag is not None:
+            out_tags_arr[all_pos[keep_mask]] = pos_tag
+        if neg_tag is not None and not drop_neg:
+            out_tags_arr[all_neg[keep_mask]] = neg_tag
+
     extra_f: list[tuple[int, int, int]] = []
     extra_c: list[int] = []
+    extra_t: list[int] | None = [] if face_tags is not None else None
 
     for fi in crossing_idx:
         a, b, c = int(faces[fi, 0]), int(faces[fi, 1]), int(faces[fi, 2])
@@ -322,6 +341,9 @@ def split_top_sheet_by_scalar(
         base_col = int(face_colors[fi])
         p_col = int(pos_color) if pos_color is not None else base_col
         n_col = int(neg_color) if neg_color is not None else base_col
+        base_tag = int(face_tags[fi]) if face_tags is not None else 0
+        p_tag = int(pos_tag) if pos_tag is not None else base_tag
+        n_tag = int(neg_tag) if neg_tag is not None else base_tag
         cnt = int(pa) + int(pb) + int(pc)
         if cnt == 1:
             if pb:
@@ -332,8 +354,10 @@ def split_top_sheet_by_scalar(
             p_ca = get_split(c, a)
             extra_f.append((a, p_ab, p_ca))
             extra_c.append(p_col)
+            if extra_t is not None:
+                extra_t.append(p_tag)
             if not drop_neg:
-                emit_quad(p_ab, b, c, p_ca, n_col, extra_f, extra_c)
+                emit_quad(p_ab, b, c, p_ca, n_col, extra_f, extra_c, n_tag, extra_t)
         else:
             if not pb:
                 a, b, c = b, c, a
@@ -344,7 +368,9 @@ def split_top_sheet_by_scalar(
             if not drop_neg:
                 extra_f.append((a, p_ab, p_ca))
                 extra_c.append(n_col)
-            emit_quad(p_ab, b, c, p_ca, p_col, extra_f, extra_c)
+                if extra_t is not None:
+                    extra_t.append(n_tag)
+            emit_quad(p_ab, b, c, p_ca, p_col, extra_f, extra_c, p_tag, extra_t)
 
     for fi in np.nonzero(cand_conformal)[0]:
         if drop_neg and all_neg[fi]:
@@ -355,6 +381,12 @@ def split_top_sheet_by_scalar(
             col = int(pos_color)
         elif all_neg[fi] and neg_color is not None:
             col = int(neg_color)
+        tag = int(face_tags[fi]) if face_tags is not None else 0
+        if face_tags is not None:
+            if all_pos[fi] and pos_tag is not None:
+                tag = int(pos_tag)
+            elif all_neg[fi] and neg_tag is not None:
+                tag = int(neg_tag)
         m_ab = edge_split.get((a, b) if a < b else (b, a))
         m_bc = edge_split.get((b, c) if b < c else (c, b))
         m_ca = edge_split.get((c, a) if c < a else (a, c))
@@ -362,6 +394,8 @@ def split_top_sheet_by_scalar(
         if n_sp == 0:
             extra_f.append((a, b, c))
             extra_c.append(col)
+            if extra_t is not None:
+                extra_t.append(tag)
         elif n_sp == 1:
             if m_bc is not None:
                 a, b, c, m_ab = b, c, a, m_bc
@@ -370,6 +404,8 @@ def split_top_sheet_by_scalar(
             extra_f.append((a, m_ab, c))
             extra_f.append((m_ab, b, c))
             extra_c.extend((col, col))
+            if extra_t is not None:
+                extra_t.extend((tag, tag))
         elif n_sp == 2:
             if m_ab is None:
                 a, b, c, m1, m2 = c, a, b, m_ca, m_bc
@@ -379,7 +415,9 @@ def split_top_sheet_by_scalar(
                 m1, m2 = m_ab, m_ca
             extra_f.append((a, m1, m2))
             extra_c.append(col)
-            emit_quad(m1, b, c, m2, col, extra_f, extra_c)
+            if extra_t is not None:
+                extra_t.append(tag)
+            emit_quad(m1, b, c, m2, col, extra_f, extra_c, tag, extra_t)
         else:
             extra_f.extend((
                 (a, m_ab, m_ca),
@@ -388,6 +426,8 @@ def split_top_sheet_by_scalar(
                 (m_ab, m_bc, m_ca),
             ))
             extra_c.extend((col, col, col, col))
+            if extra_t is not None:
+                extra_t.extend((tag, tag, tag, tag))
 
     if new_verts_list:
         out_verts = np.vstack([verts, np.asarray(new_verts_list, dtype=np.float64)])
@@ -402,9 +442,16 @@ def split_top_sheet_by_scalar(
     if extra_f:
         out_faces = np.vstack([out_faces_arr, np.asarray(extra_f, dtype=np.int64)])
         out_colors = np.concatenate([out_colors_arr, np.asarray(extra_c, dtype=np.uint8)])
+        if face_tags is not None and out_tags_arr is not None and extra_t is not None:
+            out_tags = np.concatenate([out_tags_arr, np.asarray(extra_t, dtype=face_tags.dtype)])
+        else:
+            out_tags = None
     else:
         out_faces, out_colors = out_faces_arr, out_colors_arr
+        out_tags = out_tags_arr
 
+    if face_tags is not None:
+        return out_verts, out_faces, out_colors, out_aux, len(crossing_idx), out_tags
     return out_verts, out_faces, out_colors, out_aux, len(crossing_idx)
 
 
@@ -535,6 +582,130 @@ def resolve_palette_and_thresholds(dem: np.ndarray, cfg: BuildConfig):
     return palette, thresholds, water_slot, base_slot
 
 
+def prepare_water_relief(
+    dem: np.ndarray,
+    water_bodies: list[WaterBody] | None,
+    *,
+    smooth_contours: bool = True,
+    water_sigma: float = 1.4,
+) -> tuple[np.ndarray, list[tuple[WaterBody, np.ndarray, float | None]], list[np.ndarray], list[np.ndarray]]:
+    """Compute water shoreline signed fields and flattened/smoothed relief DEM."""
+    dem = sanitize_dem(dem)
+    rows, cols = dem.shape
+    relief_m = dem.astype(np.float64).copy()
+    sep_wbs: list[tuple[WaterBody, np.ndarray]] = []
+    occupied = np.zeros((rows, cols), dtype=bool)
+    for wb in water_bodies or []:
+        if wb.mask.shape != (rows, cols):
+            continue
+        m = wb.mask & ~dilate(occupied, 1)
+        if int(m.sum()) < 4:
+            continue
+        occupied |= m
+        sep_wbs.append((wb, m))
+
+    raw_phis: list[np.ndarray] = []
+    supports: list[np.ndarray] = []
+    any_water_support = np.zeros((rows, cols), dtype=bool)
+    occupied_flat = np.zeros((rows, cols), dtype=bool)
+
+    for wb, m in sep_wbs:
+        ws = min(water_sigma, 0.8) if int(m.sum()) < 16 else water_sigma
+        phi = gaussian_smooth(m.astype(np.float32), ws).astype(np.float64) - 0.5
+        phi = np.where(np.abs(phi) < 1e-4, -1e-4, phi)
+        if wb.kind == "flat":
+            supp = m | (phi >= 0.0)
+            if occupied_flat.any():
+                guard = dilate(occupied_flat, 1)
+                supp = supp & ~guard
+                phi = np.where(guard & (phi >= 0.0), -1e-4, phi)
+            occupied_flat |= supp
+        else:
+            supp = (m | (phi >= 0.0)) if smooth_contours else m
+        raw_phis.append(phi)
+        supports.append(supp)
+        any_water_support |= supp
+
+    clean_wbs: list[tuple[WaterBody, np.ndarray, float | None]] = []
+    sm_riv: np.ndarray | None = None
+    for (wb, m), supp in zip(sep_wbs, supports):
+        if wb.kind == "flat":
+            lvl = float(wb.level_m) if wb.level_m is not None else float(np.median(dem[m]))
+            bank = dilate(supp, 2) & ~any_water_support
+            relief_m[bank] = np.maximum(relief_m[bank], lvl)
+            relief_m[supp] = lvl
+            clean_wbs.append((wb, m, lvl))
+        else:
+            if sm_riv is None:
+                sm_riv = gaussian_smooth(dem.astype(np.float32), 2.5).astype(np.float64)
+            relief_m[m] = np.minimum(dem[m], sm_riv[m])
+            clean_wbs.append((wb, m, None))
+
+    water_phis = [phi.ravel() for phi in raw_phis]
+    return relief_m, clean_wbs, water_phis, supports
+
+
+def validate_water_flatness(
+    verts: np.ndarray,
+    faces: np.ndarray,
+    face_body_ids: np.ndarray,
+    clean_wbs: list[tuple[WaterBody, np.ndarray, float | None]],
+    tolerance_mm: float = 0.02,
+    expected_body_indices: set[int] | None = None,
+) -> dict[str, Any]:
+    """Verify every flat water body's faces lie on a horizontal Z plane."""
+    bodies: list[dict[str, Any]] = []
+    max_tri_span = 0.0
+    max_body_span = 0.0
+    total_flat_faces = 0
+    for i, (wb, _m, lvl) in enumerate(clean_wbs):
+        if wb.kind != "flat":
+            continue
+        face_ids = np.flatnonzero(face_body_ids == i)
+        if len(face_ids) == 0:
+            if expected_body_indices is not None and i not in expected_body_indices:
+                continue
+            bodies.append(
+                {
+                    "name": wb.name,
+                    "levelM": round(float(lvl), 2) if lvl is not None else None,
+                    "faceCount": 0,
+                    "maxTriZSpanMm": 0.0,
+                    "bodyZSpanMm": 0.0,
+                    "isHorizontal": False,
+                }
+            )
+            continue
+        fz = verts[faces[face_ids], 2]
+        tri_span = float((fz.max(axis=1) - fz.min(axis=1)).max())
+        body_span = float(fz.max() - fz.min())
+        is_horizontal = (tri_span <= tolerance_mm) and (body_span <= tolerance_mm)
+        max_tri_span = max(max_tri_span, tri_span)
+        max_body_span = max(max_body_span, body_span)
+        total_flat_faces += int(len(face_ids))
+        bodies.append(
+            {
+                "name": wb.name,
+                "levelM": round(float(lvl), 2) if lvl is not None else None,
+                "faceCount": int(len(face_ids)),
+                "maxTriZSpanMm": round(tri_span, 5),
+                "bodyZSpanMm": round(body_span, 5),
+                "isHorizontal": bool(is_horizontal),
+            }
+        )
+    passed = all(b["isHorizontal"] for b in bodies) if bodies else True
+    return {
+        "checked": True,
+        "passed": bool(passed),
+        "flatWaterCount": len(bodies),
+        "flatFaceCount": total_flat_faces,
+        "maxTriZSpanMm": round(max_tri_span, 5),
+        "maxBodyZSpanMm": round(max_body_span, 5),
+        "toleranceMm": float(tolerance_mm),
+        "bodies": bodies,
+    }
+
+
 def build_terrain_model(
     dem: np.ndarray,
     cfg: BuildConfig,
@@ -549,37 +720,16 @@ def build_terrain_model(
     width_mm = gw * plan_scale
     depth_mm = gh * plan_scale
     mm_per_m_v = plan_scale * cfg.z_scale
-    min_elev_m = float(np.nanmin(dem))
-    max_elev_m = float(np.nanmax(dem))
 
     palette, thresholds, water_slot, base_slot = resolve_palette_and_thresholds(dem, cfg)
-    water_bodies = water_bodies or []
-
-    # Prepare relief grid: flatten lakes/reservoirs & smooth river channels.
-    relief_m = dem.astype(np.float64).copy()
-    any_water = np.zeros((rows, cols), dtype=bool)
-    for wb in water_bodies:
-        any_water |= wb.mask
-
-    # Separate overlapping masks cleanly by >= 1 grid cell.
-    clean_wbs: list[tuple[WaterBody, np.ndarray, float | None]] = []
-    occupied = np.zeros((rows, cols), dtype=bool)
-    for wb in water_bodies:
-        m = wb.mask & ~dilate(occupied, 1)
-        if int(m.sum()) < 4:
-            continue
-        occupied |= m
-        if wb.kind == "flat":
-            lvl = float(wb.level_m) if wb.level_m is not None else float(np.median(dem[m]))
-            bank = dilate(m, 2) & ~any_water
-            relief_m[bank] = np.maximum(relief_m[bank], lvl)
-            relief_m[m] = lvl
-            clean_wbs.append((wb, m, lvl))
-        else:
-            # Smooth river bed laterally & longitudinally while preventing upward bank overhang.
-            sm_riv = gaussian_smooth(dem.astype(np.float32), 2.5).astype(np.float64)
-            relief_m[m] = np.minimum(dem[m], sm_riv[m])
-            clean_wbs.append((wb, m, None))
+    relief_m, clean_wbs, water_phis, supports = prepare_water_relief(
+        dem,
+        water_bodies,
+        smooth_contours=cfg.smooth_contours,
+        water_sigma=cfg.water_sigma,
+    )
+    min_elev_m = float(np.nanmin(relief_m))
+    max_elev_m = float(np.nanmax(relief_m))
 
     # Build open top sheet vertices (row 0 = north -> y = depth_mm).
     xs = np.linspace(0.0, width_mm, cols)
@@ -598,6 +748,7 @@ def build_terrain_model(
     f2 = np.column_stack([tr, bl, br])
     faces = np.vstack([f1, f2]).astype(np.int64)
     face_colors = np.zeros(len(faces), dtype=np.uint8)
+    face_body_ids = np.full(len(faces), -1, dtype=np.int32)
 
     # Smooth elevation field for crisp, de-jittered band contours (without altering 3D Z).
     sm_elev = gaussian_smooth(dem.astype(np.float32), cfg.elev_sigma).astype(np.float64)
@@ -610,16 +761,6 @@ def build_terrain_model(
         sm_elev = gaussian_smooth(sm_elev.astype(np.float32), 0.7).astype(np.float64)
 
     elev_v = sm_elev.ravel().copy()
-    water_phis = []
-    for wb, m, _ in clean_wbs:
-        # A fixed blur can shrink small but valid mountain reservoirs below the
-        # 0.5 shoreline threshold. Keep these masks crisp enough to survive the
-        # contour cut; larger lakes still get the normal smoothing.
-        water_sigma = min(cfg.water_sigma, 0.8) if int(m.sum()) < 16 else cfg.water_sigma
-        phi = gaussian_smooth(m.astype(np.float32), water_sigma).astype(np.float64) - 0.5
-        phi = np.where(np.abs(phi) < 1e-4, -1e-4, phi)
-        water_phis.append(phi.ravel())
-
     aux = [elev_v] + water_phis
     water_splits = 0
     elev_splits = 0
@@ -627,13 +768,13 @@ def build_terrain_model(
     if cfg.smooth_contours:
         # 1) Cut water shorelines.
         if water_slot is not None:
-            for i, (wb, _, lvl) in enumerate(clean_wbs):
+            for i, (_wb, _, lvl) in enumerate(clean_wbs):
                 z_pin = (cfg.base_mm + (lvl - min_elev_m) * mm_per_m_v) if lvl is not None else None
                 active = face_colors == 0
-                verts, faces, face_colors, aux, n_cut = split_top_sheet_by_scalar(
+                verts, faces, face_colors, aux, n_cut, face_body_ids = split_top_sheet_by_scalar(
                     verts, faces, face_colors, aux[1 + i], aux,
                     active_mask=active, pos_color=water_slot, neg_color=0,
-                    pin_z=z_pin,
+                    pin_z=z_pin, face_tags=face_body_ids, pos_tag=i,
                 )
                 water_splits += n_cut
 
@@ -642,10 +783,10 @@ def build_terrain_model(
             scalar_e = aux[0] - float(thr)
             scalar_e = np.where(np.abs(scalar_e) < 1e-4, -1e-4, scalar_e)
             active = face_colors == b_idx
-            verts, faces, face_colors, aux, n_cut = split_top_sheet_by_scalar(
+            verts, faces, face_colors, aux, n_cut, face_body_ids = split_top_sheet_by_scalar(
                 verts, faces, face_colors, scalar_e, aux,
                 active_mask=active, pos_color=b_idx + 1, neg_color=b_idx,
-                pin_z=None,
+                pin_z=None, face_tags=face_body_ids,
             )
             elev_splits += n_cut
     else:
@@ -655,22 +796,61 @@ def build_terrain_model(
             for b_idx, thr in enumerate(thresholds):
                 face_colors[ec >= thr] = b_idx + 1
         if water_slot is not None:
-            for i in range(len(clean_wbs)):
-                wc = aux[1 + i][faces].mean(axis=1) > 0.0
+            for i, (wb, _, _lvl) in enumerate(clean_wbs):
+                if wb.kind == "flat":
+                    wc = (aux[1 + i][faces] >= 0.0).all(axis=1) & (face_body_ids < 0)
+                else:
+                    wc = (aux[1 + i][faces].mean(axis=1) > 0.0) & (face_body_ids < 0)
                 face_colors[wc] = water_slot
+                face_body_ids[wc] = i
 
     # 3) Optional circle / hexagon outer contour clipping.
     if cfg.shape_mode in ("circle", "hexagon"):
         phi_shape = shape_signed_distance(verts[:, :2], width_mm, depth_mm, cfg.shape_mode)
-        verts, faces, face_colors, _, _ = split_top_sheet_by_scalar(
+        verts, faces, face_colors, _, _, face_body_ids = split_top_sheet_by_scalar(
             verts, faces, face_colors, phi_shape, [],
-            drop_neg=True,
+            drop_neg=True, face_tags=face_body_ids,
         )
 
     # 4) Extrude closed 2-manifold solid.
     top_face_count = len(faces)
     verts, faces, face_colors = extrude_closed_solid(
         verts, faces, face_colors, base_slot, 0.5 * width_mm, 0.5 * depth_mm,
+    )
+
+    # Pin every vertex belonging to a flat water body's faces strictly to z_pin.
+    for i, (wb, _, lvl) in enumerate(clean_wbs):
+        if wb.kind == "flat" and lvl is not None:
+            fids = np.flatnonzero(face_body_ids == i)
+            if len(fids) > 0:
+                z_pin = cfg.base_mm + (lvl - min_elev_m) * mm_per_m_v
+                verts[np.unique(faces[fids]), 2] = z_pin
+
+    expected_flat_indices: set[int] = set()
+    if water_slot is not None:
+        if cfg.shape_mode in ("circle", "hexagon"):
+            inside_shape = (
+                shape_signed_distance(
+                    np.column_stack([gx_mm.ravel(), gy_mm.ravel()]),
+                    width_mm,
+                    depth_mm,
+                    cfg.shape_mode,
+                ).reshape(rows, cols)
+                >= 0.0
+            )
+        else:
+            inside_shape = np.ones((rows, cols), dtype=bool)
+        for i, (wb, _m, _lvl) in enumerate(clean_wbs):
+            if wb.kind == "flat" and (supports[i] & inside_shape).any():
+                expected_flat_indices.add(i)
+
+    water_validation = validate_water_flatness(
+        verts,
+        faces[:top_face_count],
+        face_body_ids,
+        clean_wbs,
+        tolerance_mm=0.02,
+        expected_body_indices=expected_flat_indices,
     )
 
     # 5) Optional structures (OSM dams/buildings) clipped to shape_mode.
@@ -731,6 +911,31 @@ def build_terrain_model(
             faces = np.vstack([faces] + extra_f)
             face_colors = np.concatenate([face_colors] + extra_c)
 
+    # 5b) Optional peripheral info ring collar + glyphs.
+    base_ring_meta = None
+    if cfg.base_ring is not None and cfg.base_ring.enabled:
+        ring_cfg = cfg.base_ring.clamped()
+        ring_slot = len(palette)
+        palette.append(("Base_Ring", _normalize_hex(ring_cfg.ring_color, "#2B3138")))
+        text_slot = len(palette)
+        palette.append(("Base_Ring_Text", _normalize_hex(ring_cfg.text_color, "#E6ECEA")))
+        rv, rf, rc, base_ring_meta = build_base_ring_meshes(
+            width_mm=width_mm,
+            depth_mm=depth_mm,
+            shape_mode=cfg.shape_mode,
+            bounds=cfg.bounds,
+            ground_width_m=gw,
+            ground_height_m=gh,
+            cfg=ring_cfg,
+            ring_slot=ring_slot,
+            text_slot=text_slot,
+            v_offset=len(verts),
+        )
+        if len(rv):
+            verts = np.vstack([verts, rv])
+            faces = np.vstack([faces, rf])
+            face_colors = np.concatenate([face_colors, rc])
+
     # 6) Compact palette so no unused Bambu color slots remain.
     used_slots = sorted(set(int(c) for c in np.unique(face_colors)))
     slot_remap = {old: new for new, old in enumerate(used_slots)}
@@ -740,28 +945,33 @@ def build_terrain_model(
         remap_arr[old] = new
     face_colors = remap_arr[face_colors]
 
+    meta_out: dict[str, Any] = {
+        "width_mm": round(width_mm, 3),
+        "depth_mm": round(depth_mm, 3),
+        "height_mm": round(float(verts[:, 2].max()), 3),
+        "min_elev_m": round(min_elev_m, 2),
+        "max_elev_m": round(max_elev_m, 2),
+        "top_face_count": int(top_face_count),
+        "ground_width_m": round(gw, 1),
+        "ground_height_m": round(gh, 1),
+        "triangles": int(len(faces)),
+        "vertices": int(len(verts)),
+        "water_bodies": len(clean_wbs),
+        "structures": structure_count,
+        "water_splits": int(water_splits),
+        "elev_splits": int(elev_splits),
+        "water_validation": water_validation,
+    }
+    if base_ring_meta is not None:
+        meta_out["base_ring"] = base_ring_meta
+
     return {
         "vertices": verts.astype(np.float32),
         "faces": faces.astype(np.int64),
         "colors": face_colors.astype(np.uint8),
         "palette": compact_palette,
         "thresholds_m": thresholds,
-        "meta": {
-            "width_mm": round(width_mm, 3),
-            "depth_mm": round(depth_mm, 3),
-            "height_mm": round(float(verts[:, 2].max()), 3),
-            "min_elev_m": round(min_elev_m, 2),
-            "max_elev_m": round(max_elev_m, 2),
-            "top_face_count": int(top_face_count),
-            "ground_width_m": round(gw, 1),
-            "ground_height_m": round(gh, 1),
-            "triangles": int(len(faces)),
-            "vertices": int(len(verts)),
-            "water_bodies": len(clean_wbs),
-            "structures": structure_count,
-            "water_splits": int(water_splits),
-            "elev_splits": int(elev_splits),
-        },
+        "meta": meta_out,
     }
 
 
@@ -1027,14 +1237,68 @@ def export_glb_bytes(model: dict[str, Any], texture_jpeg: bytes | None = None) -
         }
         primitives.append({"attributes": attributes, "material": 0, "mode": 4})
 
+    materials = [
+        {
+            "name": "satellite-terrain",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "baseColorTexture": {"index": 0, "texCoord": 0},
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.92,
+            },
+        },
+    ]
+
     side_ids = np.flatnonzero(~top_mask)
     if len(side_ids):
-        side_pos, side_normals, _ = geometry_for(side_ids, False)
-        attributes = {
-            "POSITION": add_accessor(side_pos, "VEC3", bounds=True),
-            "NORMAL": add_accessor(side_normals, "VEC3"),
-        }
-        primitives.append({"attributes": attributes, "material": 1, "mode": 4})
+        has_base_ring = bool(meta.get("base_ring"))
+        colors_arr = model.get("colors")
+        palette_arr = model.get("palette") or []
+        if has_base_ring and colors_arr is not None and palette_arr:
+            side_cols = colors_arr[side_ids]
+            for slot_idx in sorted(set(int(c) for c in np.unique(side_cols))):
+                sub_ids = side_ids[side_cols == slot_idx]
+                if not len(sub_ids):
+                    continue
+                sub_pos, sub_normals, _ = geometry_for(sub_ids, False)
+                attributes = {
+                    "POSITION": add_accessor(sub_pos, "VEC3", bounds=True),
+                    "NORMAL": add_accessor(sub_normals, "VEC3"),
+                }
+                if 0 <= slot_idx < len(palette_arr):
+                    mat_name, mat_hex = palette_arr[slot_idx]
+                else:
+                    mat_name, mat_hex = "dark-slate-skirt", "#353B44"
+                mat_idx = len(materials)
+                materials.append(
+                    {
+                        "name": str(mat_name),
+                        "pbrMetallicRoughness": {
+                            "baseColorFactor": [*hex_to_linear(_normalize_hex(str(mat_hex), "#353B44")), 1.0],
+                            "metallicFactor": 0.0,
+                            "roughnessFactor": 0.92,
+                        },
+                    }
+                )
+                primitives.append({"attributes": attributes, "material": mat_idx, "mode": 4})
+        else:
+            side_pos, side_normals, _ = geometry_for(side_ids, False)
+            attributes = {
+                "POSITION": add_accessor(side_pos, "VEC3", bounds=True),
+                "NORMAL": add_accessor(side_normals, "VEC3"),
+            }
+            mat_idx = len(materials)
+            materials.append(
+                {
+                    "name": "dark-slate-skirt",
+                    "pbrMetallicRoughness": {
+                        "baseColorFactor": [*hex_to_linear("#353B44"), 1.0],
+                        "metallicFactor": 0.0,
+                        "roughnessFactor": 0.92,
+                    },
+                }
+            )
+            primitives.append({"attributes": attributes, "material": mat_idx, "mode": 4})
 
     image_view = add_view(texture_jpeg)
     while len(blob) % 4:
@@ -1046,25 +1310,7 @@ def export_glb_bytes(model: dict[str, Any], texture_jpeg: bytes | None = None) -
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": "GeoRelief"}],
         "meshes": [{"primitives": primitives}],
-        "materials": [
-            {
-                "name": "satellite-terrain",
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
-                    "baseColorTexture": {"index": 0, "texCoord": 0},
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 0.92,
-                },
-            },
-            {
-                "name": "dark-slate-skirt",
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [*hex_to_linear("#353B44"), 1.0],
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 0.92,
-                },
-            },
-        ],
+        "materials": materials,
         "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],
         "textures": [{"sampler": 0, "source": 0}],
         "images": [{"mimeType": "image/jpeg", "bufferView": image_view}],

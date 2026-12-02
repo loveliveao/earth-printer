@@ -25,4 +25,4 @@
 
 #### Scenario: 全形状与全工艺多格式导出流形不变量验证
 - **WHEN** 启用 `baseRing` 对 `rect`、`circle`、`hexagon` 分别以 `raised`、`engraved`、`flat` 工艺导出 `3mf`、`stl`、`glb` 与 `glb-satellite`
-- **THEN** 导出网格外包盒在 X/Y 方向均 SHALL 向外扩展 `2 * widthMm`，全部网格 MUST 满足 `check_manifold(faces) == (0, 0)`（零开放边与零非流形边），`3mf` MUST 包含有效的 `<basematerials>` 与 `<m:colorgroup>` 多色定义，且未开启 `baseRing` 时默认行为与既有接口保持完全兼容
+- **THEN** 导出网格外包盒 SHALL 遵循统一垂直领圈宽度 `widthMm` 的边界盒不变量：`rect` 与 `circle` 在 X/Y 两方向均 SHALL 向外扩展 `2 * widthMm`；尖顶朝上（pointy-top）的正六边形 SHALL 在 X（对边距，flat-to-flat）方向向外扩展 `2 * widthMm`，在 Y（顶点距，tip-to-tip）方向向外扩展 `4 * widthMm / sqrt(3)`；全部网格 MUST 满足 `check_manifold(faces) == (0, 0)`（零开放边与零非流形边），`3mf` MUST 包含有效的 `<basematerials>` 与 `<m:colorgroup>` 多色定义，且未开启 `baseRing` 时默认行为与既有接口保持完全兼容

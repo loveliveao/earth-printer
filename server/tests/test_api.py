@@ -43,10 +43,12 @@ from unittest import mock  # noqa: E402
 
 import data_fetcher  # noqa: E402
 import app as app_module  # noqa: E402
+from base_ring import BaseRingConfig, _char_glyph, _load_font_properties  # noqa: E402
 from engine import (  # noqa: E402
     BuildConfig,
     WaterBody,
     build_terrain_model,
+    check_manifold,
     export_3mf_bytes,
     ground_size_m,
 )
@@ -713,6 +715,347 @@ class GeoReliefApiTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 404)
         resp = self.client.get("/api/jobs/deadbeef0000/download")
         self.assertEqual(resp.status_code, 404)
+
+    # -- Bug 2.1: reverse-geocode & title sanitization -------------------
+    def test_reverse_geocode_online_cached_and_offline_fallback(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_dir = Path(temp_dir)
+            mock_resp = mock.Mock()
+            mock_resp.json.return_value = {
+                "name": "清原满族自治县",
+                "display_name": "清原满族自治县, 抚顺市, 辽宁省, 中国",
+                "address": {"county": "清原满族自治县", "city": "抚顺市", "state": "辽宁省"},
+            }
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir), mock.patch.object(
+                data_fetcher.requests, "get", return_value=mock_resp
+            ) as get_mock:
+                resp = self.client.get(
+                    "/api/reverse-geocode", params={"lon": 124.679, "lat": 42.1419}
+                )
+                self.assertEqual(resp.status_code, 200, resp.text)
+                body = resp.json()
+                self.assertEqual(body["name"], "清原满族自治县")
+                self.assertIn("辽宁省", body["displayName"])
+                self.assertEqual(get_mock.call_count, 1)
+
+                # Second call hits 7-day disk cache without network request.
+                resp2 = self.client.get(
+                    "/api/reverse-geocode", params={"lon": 124.679, "lat": 42.1419}
+                )
+                self.assertEqual(resp2.status_code, 200)
+                self.assertEqual(resp2.json()["name"], "清原满族自治县")
+                self.assertEqual(get_mock.call_count, 1)
+
+            # Different coord with offline failure degrades gracefully to name=None.
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir), mock.patch.object(
+                data_fetcher.requests, "get", side_effect=OSError("offline")
+            ):
+                resp3 = self.client.get(
+                    "/api/reverse-geocode", params={"lon": 120.123, "lat": 30.456}
+                )
+                self.assertEqual(resp3.status_code, 200, resp3.text)
+                body3 = resp3.json()
+                self.assertIsNone(body3["name"])
+                self.assertIsNone(body3["displayName"])
+
+    def test_sanitize_title_collapses_underscores(self):
+        self.assertEqual(
+            app_module._sanitize_title("42.1419°N, 124.6790°E"),
+            "42_1419_N_124_6790_E",
+        )
+        self.assertEqual(
+            app_module._sanitize_title("GeoRelief_清原上水库"),
+            "GeoRelief_清原上水库",
+        )
+        self.assertEqual(app_module._sanitize_title("___"), "GeoRelief_Model")
+
+    # -- Bug 2.3: Qingyuan reservoir classification, flattening & validation
+    def test_osm_water_kind_prioritizes_reservoir_over_river_keyword(self):
+        self.assertEqual(
+            data_fetcher._water_kind({"natural": "water", "name": "蒲石河水库"}, closed=True),
+            "flat",
+        )
+        self.assertEqual(
+            data_fetcher._water_kind({"water": "reservoir", "name": "Pushihe River Reservoir"}, closed=True),
+            "flat",
+        )
+        self.assertEqual(
+            data_fetcher._water_kind({"waterway": "river", "name": "蒲石河"}, closed=False),
+            "river",
+        )
+
+    def test_qingyuan_reservoir_classification_flattening_and_validation(self):
+        # Bounds centered at (124.679, 42.1419) ~ 6.8 km span.
+        q_bounds = (124.638256, 42.109306, 124.716258, 42.17609)
+        rows, cols = 128, 128
+        yy, xx = np.mgrid[0:rows, 0:cols]
+        # Valley slopes down from 790m (west) to 640m (east) with reservoir & narrow river.
+        dem = (790.0 - xx * 1.15 + 15.0 * np.sin(yy / 14.0)).astype(np.float32)
+        ndwi = np.full((rows, cols), -0.25, dtype=np.float32)
+
+        # Compact circular/elliptical upper reservoir (> 12m pre-impoundment relief!) + 4-px pinhole.
+        res_mask = (((xx - 42) ** 2) / 144.0 + ((yy - 50) ** 2) / 100.0) <= 1.0
+        ndwi[res_mask] = 0.32
+        ndwi[49:51, 41:43] = -0.05  # 4-pixel interior steep-wall pinhole (<= 25 px).
+
+        # Narrow edge-to-edge river across eastern side (~2 px wide).
+        riv_mask = (np.abs(xx - 108) <= 1)
+        ndwi[riv_mask] = 0.24
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_dir = Path(temp_dir)
+            key = data_fetcher._cache_key("ndwi", q_bounds, rows, cols)
+            np.asarray(ndwi, dtype="<f4").tofile(cache_dir / f"ndwi_{key}.bin")
+            (cache_dir / f"ndwi_{key}.json").write_text(
+                json.dumps({"rows": rows, "cols": cols}), encoding="utf-8"
+            )
+            with mock.patch.object(data_fetcher, "CACHE_DIR", cache_dir):
+                bodies, warnings = self.real_fetch_ndwi(q_bounds, dem)
+
+        self.assertGreaterEqual(len(bodies), 2, warnings)
+        flat_bodies = [wb for wb in bodies if wb.kind == "flat"]
+        river_bodies = [wb for wb in bodies if wb.kind == "river"]
+        self.assertEqual(len(flat_bodies), 1, f"expected 1 flat reservoir, got {bodies}")
+        self.assertEqual(len(river_bodies), 1, f"expected 1 edge-to-edge river, got {bodies}")
+        self.assertIsNotNone(flat_bodies[0].level_m)
+        # Interior 4-px pinhole must be filled on the flat reservoir mask.
+        self.assertTrue(flat_bodies[0].mask[49:51, 41:43].all())
+
+        # Preview payload must flatten flat reservoirs and report waterValidation.passed == True.
+        empty_fc = {"type": "FeatureCollection", "features": []}
+        with mock.patch.object(
+            data_fetcher, "fetch_dem", return_value=(dem, {"bounds": list(q_bounds)})
+        ), mock.patch.object(
+            data_fetcher, "fetch_osm_features", return_value=([], empty_fc, [])
+        ), mock.patch.object(
+            data_fetcher, "fetch_ndwi_water", return_value=(bodies, [])
+        ):
+            p_resp = self.client.post(
+                "/api/preview",
+                json={"bounds": list(q_bounds), "cols": cols, "waterMode": "ndwi"},
+            )
+        self.assertEqual(p_resp.status_code, 200, p_resp.text)
+        p_body = p_resp.json()
+        self.assertTrue(p_body["waterValidation"]["checked"])
+        self.assertTrue(p_body["waterValidation"]["passed"])
+        self.assertGreaterEqual(p_body["waterValidation"]["flatWaterCount"], 1)
+        self.assertLessEqual(p_body["waterValidation"]["maxElevDeviationM"], 0.05)
+
+        dem_out = np.frombuffer(base64.b64decode(p_body["demF32Base64"]), dtype="<f4").reshape(rows, cols)
+        lvl = flat_bodies[0].level_m
+        self.assertLessEqual(float(np.max(np.abs(dem_out[flat_bodies[0].mask] - lvl))), 0.05)
+
+        # Verify _validate_preview_water checks full support domain and empty fallback returns maxElevDeviationM.
+        cove_mask = np.zeros((32, 32), dtype=bool)
+        cove_mask[8:20, 8:20] = True
+        cove_mask[10:18, 20:24] = True
+        cove_mask[8:10, 18:22] = True
+        cove_dem = np.full((32, 32), 500.0, dtype=np.float32)
+        cove_wb = WaterBody(name="cove", mask=cove_mask, kind="flat", level_m=500.0)
+        cove_relief, cove_wbs, _, cove_supports = app_module.prepare_water_relief(
+            cove_dem, [cove_wb], smooth_contours=True
+        )
+        extra_supp = cove_supports[0] & ~cove_wbs[0][1]
+        self.assertTrue(extra_supp.any())
+        pert_dem = cove_relief.astype(np.float32).copy()
+        pert_dem[extra_supp] += 1.0
+        bad_val = app_module._validate_preview_water(
+            pert_dem, cove_wbs, supports=cove_supports, tolerance_m=0.05
+        )
+        self.assertFalse(bad_val["passed"])
+        self.assertGreater(bad_val["maxElevDeviationM"], 0.9)
+
+        with mock.patch.object(
+            data_fetcher, "fetch_dem", return_value=(dem, {"bounds": list(q_bounds)})
+        ):
+            none_resp = self.client.post(
+                "/api/preview",
+                json={"bounds": list(q_bounds), "cols": cols, "waterMode": "none"},
+            )
+        self.assertEqual(none_resp.status_code, 200)
+        none_wv = none_resp.json()["waterValidation"]
+        self.assertTrue(none_wv["passed"])
+        self.assertEqual(none_wv["flatWaterCount"], 0)
+        self.assertIn("maxElevDeviationM", none_wv)
+        self.assertEqual(none_wv["maxElevDeviationM"], 0.0)
+
+        # Export must keep every flat water triangle horizontal <= 0.02 mm for both smooth modes.
+        import xml.etree.ElementTree as ET
+
+        ns = {"m3": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        for smooth in (True, False):
+            with self.subTest(smooth=smooth), mock.patch.object(
+                data_fetcher, "fetch_dem", return_value=(dem, {"bounds": list(q_bounds)})
+            ), mock.patch.object(
+                data_fetcher, "fetch_osm_features", return_value=([], empty_fc, [])
+            ), mock.patch.object(
+                data_fetcher, "fetch_ndwi_water", return_value=(bodies, [])
+            ):
+                exp = self.run_export(
+                    bounds=list(q_bounds),
+                    cols=cols,
+                    waterMode="ndwi",
+                    format="3mf",
+                    smoothContours=smooth,
+                    title="GeoRelief_清原上水库",
+                )
+                res = exp["result"]
+                self.assertEqual(res["manifold"], {"badEdges": 0, "badHalfEdges": 0})
+                wv = res["waterValidation"]
+                self.assertTrue(wv["checked"])
+                self.assertTrue(wv["passed"])
+                self.assertGreaterEqual(wv["flatWaterCount"], 1)
+                self.assertGreater(wv["flatFaceCount"], 100)
+                self.assertLessEqual(wv["maxTriZSpanMm"], 0.02)
+                self.assertLessEqual(wv["maxBodyZSpanMm"], 0.02)
+
+                # Independently parse the exported .3mf XML vertices/triangles for the Water slot.
+                blob = self.client.get(res["downloadUrl"]).content
+                with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+                    xml = zf.read("3D/3dmodel.model").decode("utf-8")
+                root = ET.fromstring(xml)
+                bases = root.findall(".//m3:basematerials/m3:base", ns)
+                water_slots = [i for i, b in enumerate(bases) if b.attrib.get("name") == "Water"]
+                self.assertEqual(len(water_slots), 1, f"Water slot missing in 3MF: {bases}")
+                water_pid = str(water_slots[0])
+
+                verts_xyz = np.array(
+                    [
+                        [float(v.attrib["x"]), float(v.attrib["y"]), float(v.attrib["z"])]
+                        for v in root.findall(".//m3:vertices/m3:vertex", ns)
+                    ],
+                    dtype=np.float64,
+                )
+                mid_x = 0.5 * (float(verts_xyz[:, 0].min()) + float(verts_xyz[:, 0].max()))
+                water_tris = [
+                    (int(t.attrib["v1"]), int(t.attrib["v2"]), int(t.attrib["v3"]))
+                    for t in root.findall(".//m3:triangles/m3:triangle", ns)
+                    if t.attrib.get("p1") == water_pid
+                ]
+                self.assertGreater(len(water_tris), 100)
+                water_arr = np.asarray(water_tris, dtype=np.int64)
+                tri_cx = verts_xyz[water_arr, 0].mean(axis=1)
+                res_tris = water_arr[tri_cx < mid_x]  # western reservoir
+                riv_tris = water_arr[tri_cx > mid_x]  # eastern sloped river
+                self.assertGreater(len(res_tris), 100)
+                self.assertGreater(len(riv_tris), 10)
+                res_z = verts_xyz[res_tris, 2]
+                res_tri_span = float((res_z.max(axis=1) - res_z.min(axis=1)).max())
+                res_body_span = float(res_z.max() - res_z.min())
+                self.assertLessEqual(res_tri_span, 0.02)
+                self.assertLessEqual(res_body_span, 0.02)
+                riv_z = verts_xyz[riv_tris, 2]
+                self.assertGreater(float(riv_z.max() - riv_z.min()), 0.1)
+
+    # -- R3.2: Base ring matrix & glyph holes ----------------------------
+    def test_base_ring_glyph_holes_preserved(self):
+        prop = _load_font_properties()
+        for ch in ("O", "0", "8", "B", "口"):
+            geom, adv = _char_glyph(ch, 5.0, prop)
+            self.assertIsNotNone(geom)
+            self.assertGreater(adv, 0.5)
+            polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
+            hole_count = sum(len(p.interiors) for p in polys)
+            self.assertGreaterEqual(hole_count, 1, f"even-odd hole missing for glyph {ch}")
+
+    def test_base_ring_shapes_styles_and_formats_manifold_matrix(self):
+        ring_w = 10.0
+        # Baseline model without baseRing for bbox comparison.
+        base_model = build_terrain_model(
+            synthetic_dem(64),
+            BuildConfig(bounds=BOUNDS, shape_mode="rect", model_size_mm=100.0, base_mm=6.0),
+            water_bodies=[],
+        )
+        base_w = float(base_model["vertices"][:, 0].max() - base_model["vertices"][:, 0].min())
+        base_d = float(base_model["vertices"][:, 1].max() - base_model["vertices"][:, 1].min())
+
+        jpeg = jpeg_fixture()
+        sat_meta = fake_satellite_meta()
+
+        matrix = [
+            ("rect", "raised", "3mf"),
+            ("rect", "engraved", "stl"),
+            ("rect", "flat", "glb"),
+            ("circle", "raised", "glb-satellite"),
+            ("circle", "engraved", "3mf"),
+            ("circle", "flat", "stl"),
+            ("hexagon", "raised", "3mf"),
+            ("hexagon", "engraved", "glb"),
+            ("hexagon", "flat", "glb-satellite"),
+        ]
+        for shape, style, fmt in matrix:
+            with self.subTest(shape=shape, style=style, format=fmt):
+                with mock.patch.object(
+                    data_fetcher, "fetch_satellite_jpeg", return_value=(jpeg, dict(sat_meta))
+                ):
+                    exp = self.run_export(
+                        format=fmt,
+                        shapeMode=shape,
+                        waterMode="auto",
+                        cols=80,
+                        modelSizeMm=100,
+                        baseMm=6,
+                        title="GeoRelief_O08南",
+                        baseRing={
+                            "enabled": True,
+                            "widthMm": ring_w,
+                            "heightMm": 5.0,
+                            "textHeightMm": 0.6,
+                            "style": style,
+                            "showCoords": True,
+                            "showScale": True,
+                            "showSouth": True,
+                            "customLabel": "O08南B清原",
+                            "ringColor": "#2B3138",
+                            "textColor": "#E6ECEA",
+                        },
+                    )
+                res = exp["result"]
+                self.assertEqual(res["manifold"]["badEdges"], 0)
+                self.assertEqual(res["manifold"]["badHalfEdges"], 0)
+                self.assertTrue(res["meta"].get("base_ring", {}).get("enabled"))
+                self.assertGreater(res["meta"]["base_ring"]["glyphAreaMm2"], 10.0)
+
+                blob = self.client.get(res["downloadUrl"]).content
+                if fmt == "3mf":
+                    with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+                        xml = zf.read("3D/3dmodel.model").decode("utf-8")
+                    self.assertIn("<basematerials", xml)
+                    self.assertIn("<m:colorgroup", xml)
+                    self.assertIn("#2B3138FF", xml)
+                    self.assertIn("#E6ECEAFF", xml)
+                    import xml.etree.ElementTree as ET
+                    root = ET.fromstring(xml)
+                    xs = [float(v.attrib["x"]) for v in root.iter("{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}vertex")]
+                    ys = [float(v.attrib["y"]) for v in root.iter("{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}vertex")]
+                    span_x = max(xs) - min(xs)
+                    span_y = max(ys) - min(ys)
+                    if shape == "rect":
+                        self.assertAlmostEqual(span_x, base_w + 2.0 * ring_w, delta=0.15)
+                        self.assertAlmostEqual(span_y, base_d + 2.0 * ring_w, delta=0.15)
+                    elif shape == "circle":
+                        expected_d = min(base_w, base_d) - 0.1 + 2.0 * ring_w
+                        self.assertAlmostEqual(span_x, expected_d, delta=0.25)
+                        self.assertAlmostEqual(span_y, expected_d, delta=0.25)
+                    else:  # hexagon
+                        r_in = min(0.5 * base_w, base_d * np.sqrt(3.0) / 4.0) - 0.05
+                        self.assertAlmostEqual(span_x, 2.0 * (r_in + ring_w), delta=0.25)
+                        self.assertAlmostEqual(
+                            span_y,
+                            4.0 * (r_in + ring_w) / np.sqrt(3.0),
+                            delta=0.15,
+                        )
+                elif fmt == "stl":
+                    tri_count = struct.unpack("<I", blob[80:84])[0]
+                    self.assertGreater(tri_count, 100)
+                elif fmt == "glb-satellite":
+                    json_len = struct.unpack("<I", blob[12:16])[0]
+                    gltf = json.loads(blob[20 : 20 + json_len].decode("utf-8"))
+                    mat_names = {m.get("name") for m in gltf.get("materials", [])}
+                    self.assertIn("satellite-terrain", mat_names)
+                    self.assertIn("Base_Ring", mat_names)
+                    self.assertIn("Base_Ring_Text", mat_names)
+                    self.assertTrue(jpeg in blob)
 
 
 if __name__ == "__main__":

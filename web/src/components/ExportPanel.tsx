@@ -1,7 +1,27 @@
-import { Box, Check, CheckCircle2, ChevronDown, Download, FileBox, FileBox as GlbIcon, Info, Layers, LoaderCircle, PackageOpen, Palette, Ruler, Settings2, SlidersHorizontal, Waves } from 'lucide-react';
+import { useMemo } from 'react';
+import {
+  AlertTriangle,
+  Box,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  CircleDot,
+  Download,
+  FileBox,
+  FileBox as GlbIcon,
+  Info,
+  Layers,
+  LoaderCircle,
+  PackageOpen,
+  Palette,
+  Ruler,
+  Settings2,
+  SlidersHorizontal,
+  Waves,
+} from 'lucide-react';
 import { formatBytes, formatNumber } from '../geo';
 import ExecutionLogs from './ExecutionLogs';
-import type { ExportFormat, Job, PaletteDefinition, PreviewData, PreviewOptions } from '../types';
+import type { BaseRingOptions, BaseRingStyle, ExportFormat, Job, PaletteDefinition, PreviewData, PreviewOptions } from '../types';
 
 export interface ExportSettings {
   cols: 256 | 384 | 480;
@@ -41,15 +61,48 @@ const formatOptions: { id: ExportFormat; name: string; detail: string; icon: typ
   { id: 'glb-satellite', name: '卫星贴图 GLB（展示专用）', detail: '内嵌真彩卫星纹理，不可直接切片打印', icon: GlbIcon },
 ];
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`toggle ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}><span /></button>;
+const ringStyles: { id: BaseRingStyle; label: string }[] = [
+  { id: 'raised', label: '凸起浮雕' },
+  { id: 'engraved', label: '凹陷刻字' },
+  { id: 'flat', label: '平面镶嵌' },
+];
+
+function Toggle({ checked, onChange, label, testId }: { checked: boolean; onChange: (checked: boolean) => void; label: string; testId?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      data-testid={testId}
+      className={`toggle ${checked ? 'on' : ''}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span />
+    </button>
+  );
 }
 
-export default function ExportPanel({ data, options, palettes, palette, settings, job, exporting, exportError, onOptionsChange, onPaletteChange, onSettingsChange, onExport, onDownload }: Props) {
+export default function ExportPanel({
+  data,
+  options,
+  palettes,
+  palette,
+  settings,
+  job,
+  exporting,
+  exportError,
+  onOptionsChange,
+  onPaletteChange,
+  onSettingsChange,
+  onExport,
+  onDownload,
+}: Props) {
   const min = data ? Math.floor(data.minElevM) : 0;
   const max = data ? Math.max(min + 1, Math.ceil(data.maxElevM)) : 1000;
   const progress = Math.max(0, Math.min(100, (job?.progress || 0) <= 1 ? (job?.progress || 0) * 100 : job?.progress || 0));
   const complete = !!job && ['done', 'complete', 'completed', 'success', 'succeeded', 'finished'].includes(job.status.toLowerCase());
+  const baseRing = options.baseRing;
 
   const updateThreshold = (index: number, value: number) => {
     const next = [...options.thresholdsM];
@@ -64,6 +117,64 @@ export default function ExportPanel({ data, options, palettes, palette, settings
     next[index] = value;
     onOptionsChange({ customColors: next });
   };
+
+  const updateBaseRing = (patch: Partial<BaseRingOptions>) => {
+    onOptionsChange({ baseRing: { ...baseRing, ...patch } });
+  };
+
+  const specSummary = useMemo(() => {
+    const uniqueHex = new Set<string>();
+    palette.terrain_colors.forEach(([, fallback], idx) => {
+      uniqueHex.add((options.customColors[idx] || fallback).toUpperCase());
+    });
+    if (palette.water_color && options.showWater) {
+      uniqueHex.add((options.customColors[palette.terrain_colors.length] || palette.water_color[1]).toUpperCase());
+    }
+    if (baseRing.enabled) {
+      uniqueHex.add(baseRing.ringColor.toUpperCase());
+      uniqueHex.add(baseRing.textColor.toUpperCase());
+    }
+
+    if (!data) {
+      return {
+        dimensions: `${options.modelSizeMm} × ${options.modelSizeMm} × ${options.baseMm} mm`,
+        scaleLabel: '待预览',
+        colorCount: uniqueHex.size,
+      };
+    }
+
+    const maxGroundM = Math.max(data.groundWidthM, data.groundHeightM);
+    const scale = options.modelSizeMm / Math.max(1, maxGroundM);
+    const innerW = data.groundWidthM * scale;
+    const innerD = data.groundHeightM * scale;
+    const reliefMm = (data.maxElevM - data.minElevM) * scale * options.zScale;
+
+    let footW = innerW;
+    let footD = innerD;
+    if (options.shapeMode === 'circle') {
+      const d = Math.min(innerW, innerD);
+      footW = d;
+      footD = d;
+    } else if (options.shapeMode === 'hexagon') {
+      const r = Math.min(innerW / Math.sqrt(3), innerD / 2);
+      footW = r * Math.sqrt(3);
+      footD = r * 2;
+    }
+
+    const outerW = footW + (baseRing.enabled ? baseRing.widthMm * 2 : 0);
+    const outerD = footD + (baseRing.enabled ? (options.shapeMode === 'hexagon' ? (baseRing.widthMm * 4) / Math.sqrt(3) : baseRing.widthMm * 2) : 0);
+    const ringTop = baseRing.enabled ? baseRing.heightMm + (baseRing.style === 'raised' ? baseRing.textHeightMm : 0) : 0;
+    const totalH = Math.max(options.baseMm + reliefMm, ringTop);
+    const scaleDenom = Math.max(1, Math.round((maxGroundM * 1000) / options.modelSizeMm));
+
+    return {
+      dimensions: `${outerW.toFixed(1)} × ${outerD.toFixed(1)} × ${totalH.toFixed(1)} mm`,
+      scaleLabel: `1 : ${formatNumber(scaleDenom)}`,
+      colorCount: uniqueHex.size,
+    };
+  }, [baseRing, data, options, palette]);
+
+  const waterValidation = job?.waterValidation || data?.waterValidation;
 
   return (
     <aside className="side-panel export-panel">
@@ -138,12 +249,172 @@ export default function ExportPanel({ data, options, palettes, palette, settings
           <div className="inline-setting"><span>打印边界去锯齿<small>导出时平滑切分色带边缘</small></span><Toggle label="打印边界去锯齿" checked={settings.smoothContours} onChange={(smoothContours) => onSettingsChange({ smoothContours })} /></div>
           <div className="inline-setting"><span>保留水坝<small>提取 OSM 水坝结构</small></span><Toggle label="保留水坝" checked={settings.includeDams} onChange={(includeDams) => onSettingsChange({ includeDams })} /></div>
           <div className="inline-setting"><span>保留建筑<small>增加网格与导出耗时</small></span><Toggle label="保留建筑" checked={settings.includeBuildings} onChange={(includeBuildings) => onSettingsChange({ includeBuildings })} /></div>
+
+          <div className="basering-box">
+            <div className="inline-setting basering-header">
+              <span>
+                <strong className="basering-title"><CircleDot size={13} />底座外围信息圈</strong>
+                <small>在模型外围添加坐标、比例尺与正南朝向底座圈</small>
+              </span>
+              <Toggle
+                label="添加外围信息圈"
+                testId="basering-enabled"
+                checked={baseRing.enabled}
+                onChange={(enabled) => updateBaseRing({ enabled })}
+              />
+            </div>
+
+            {baseRing.enabled && (
+              <div className="basering-controls">
+                <div className="dual-ranges">
+                  <div className="compact-control">
+                    <div className="range-label">
+                      <label htmlFor="ring-width">外围宽度</label>
+                      <output>{baseRing.widthMm}<small>mm</small></output>
+                    </div>
+                    <input
+                      id="ring-width"
+                      aria-label="外围宽度"
+                      type="range"
+                      min="6"
+                      max="24"
+                      step="1"
+                      value={baseRing.widthMm}
+                      onChange={(event) => updateBaseRing({ widthMm: Number(event.target.value) })}
+                    />
+                  </div>
+                  <div className="compact-control">
+                    <div className="range-label">
+                      <label htmlFor="ring-height">外围高度</label>
+                      <output>{baseRing.heightMm.toFixed(1)}<small>mm</small></output>
+                    </div>
+                    <input
+                      id="ring-height"
+                      aria-label="外围高度"
+                      type="range"
+                      min="2"
+                      max="15"
+                      step="0.5"
+                      value={baseRing.heightMm}
+                      onChange={(event) => updateBaseRing({ heightMm: Number(event.target.value) })}
+                    />
+                  </div>
+                </div>
+
+                <div className="compact-control">
+                  <div className="range-label">
+                    <label htmlFor="ring-text-height">文字浮雕高度</label>
+                    <output>{baseRing.textHeightMm.toFixed(1)}<small>mm</small></output>
+                  </div>
+                  <input
+                    id="ring-text-height"
+                    aria-label="文字浮雕高度"
+                    type="range"
+                    min="0.3"
+                    max="1.5"
+                    step="0.1"
+                    value={baseRing.textHeightMm}
+                    onChange={(event) => updateBaseRing({ textHeightMm: Number(event.target.value) })}
+                  />
+                </div>
+
+                <div className="field-stacked">
+                  <label>工艺样式</label>
+                  <div className="segmented mini" role="group" aria-label="外围信息圈样式">
+                    {ringStyles.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-testid={`basering-style-${item.id}`}
+                        className={baseRing.style === item.id ? 'active' : ''}
+                        onClick={() => updateBaseRing({ style: item.id })}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="basering-toggles">
+                  <div className="inline-setting">
+                    <span>显示经纬度</span>
+                    <Toggle label="显示经纬度" checked={baseRing.showCoords} onChange={(showCoords) => updateBaseRing({ showCoords })} />
+                  </div>
+                  <div className="inline-setting">
+                    <span>显示比例尺</span>
+                    <Toggle label="显示比例尺" checked={baseRing.showScale} onChange={(showScale) => updateBaseRing({ showScale })} />
+                  </div>
+                  <div className="inline-setting">
+                    <span>显示正南朝向</span>
+                    <Toggle label="显示正南朝向" checked={baseRing.showSouth} onChange={(showSouth) => updateBaseRing({ showSouth })} />
+                  </div>
+                </div>
+
+                <div className="field-stacked basering-label-field">
+                  <label htmlFor="ring-custom-label">自定义铭文（可选，最多 24 字）</label>
+                  <input
+                    id="ring-custom-label"
+                    aria-label="自定义铭文"
+                    type="text"
+                    maxLength={24}
+                    placeholder="例如：清原 · 2026"
+                    value={baseRing.customLabel}
+                    onChange={(event) => updateBaseRing({ customLabel: event.target.value.slice(0, 24) })}
+                  />
+                </div>
+
+                <div className="basering-colors">
+                  <div className="color-band">
+                    <label className="color-picker" title="外围环颜色">
+                      <input
+                        aria-label="外围环颜色"
+                        type="color"
+                        value={baseRing.ringColor}
+                        onChange={(event) => updateBaseRing({ ringColor: event.target.value })}
+                      />
+                      <span style={{ background: baseRing.ringColor }} />
+                    </label>
+                    <div><span>环体颜色</span><small>底座框</small></div>
+                    <code>{baseRing.ringColor.toUpperCase()}</code>
+                  </div>
+                  <div className="color-band">
+                    <label className="color-picker" title="铭文颜色">
+                      <input
+                        aria-label="铭文颜色"
+                        type="color"
+                        value={baseRing.textColor}
+                        onChange={(event) => updateBaseRing({ textColor: event.target.value })}
+                      />
+                      <span style={{ background: baseRing.textColor }} />
+                    </label>
+                    <div><span>铭文颜色</span><small>文字/刻度</small></div>
+                    <code>{baseRing.textColor.toUpperCase()}</code>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </details>
 
       <details className="panel-section accordion export-section" open>
         <summary><span><Download size={14} />导出模型</span><ChevronDown size={14} /></summary>
         <div className="accordion-content">
+          <div className="print-spec-card" data-testid="print-spec-card">
+            <div className="spec-row"><span>成品尺寸</span><strong>{specSummary.dimensions}</strong></div>
+            <div className="spec-row"><span>水平比例尺</span><strong>{specSummary.scaleLabel}</strong></div>
+            <div className="spec-row"><span>活跃耗材色</span><strong>{specSummary.colorCount} 色</strong></div>
+            {waterValidation && waterValidation.flatWaterCount > 0 && (
+              <div className={`spec-row spec-water ${waterValidation.passed ? 'passed' : 'failed'}`}>
+                <span>水面校验</span>
+                <strong>
+                  {waterValidation.passed ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+                  {waterValidation.passed ? '水面水平校验通过' : '水面未完全水平'}
+                </strong>
+              </div>
+            )}
+          </div>
+
           <div className="format-list">
             {formatOptions.map(({ id, name, detail, icon: Icon }) => <button key={id} className={settings.format === id ? 'active' : ''} onClick={() => onSettingsChange({ format: id })}><Icon size={17} /><span><strong>{name}{id === '3mf' && <em>推荐</em>}</strong><small>{detail}</small></span><i className="radio-dot">{settings.format === id && <span />}</i></button>)}
           </div>

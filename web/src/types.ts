@@ -4,6 +4,43 @@ export type ExportShape = 'rect' | 'circle' | 'hexagon';
 export type WaterMode = 'auto' | 'osm' | 'ndwi' | 'none';
 export type ExportFormat = '3mf' | 'stl' | 'glb' | 'glb-satellite';
 export type TerrainViewMode = 'satellite' | 'terrain';
+export type BaseRingStyle = 'raised' | 'engraved' | 'flat';
+
+export interface BaseRingOptions {
+  enabled: boolean;
+  widthMm: number;       // 6..24, default 10
+  heightMm: number;      // 2..15, default 5
+  textHeightMm: number;  // 0.3..1.5, default 0.6
+  style: BaseRingStyle;  // default 'raised'
+  showCoords: boolean;   // default true
+  showScale: boolean;    // default true
+  showSouth: boolean;    // default true
+  customLabel: string;   // optional max 24 chars, default ''
+  ringColor: string;     // default '#2B3138'
+  textColor: string;     // default '#E6ECEA'
+}
+
+export interface WaterValidationBody {
+  name?: string;
+  kind?: string;
+  faceCount?: number;
+  maxTriZSpanMm?: number;
+  bodyZSpanMm?: number;
+  maxElevDeviationM?: number;
+  isHorizontal: boolean;
+}
+
+export interface WaterValidationSummary {
+  checked: boolean;
+  passed: boolean;
+  flatWaterCount: number;
+  flatFaceCount?: number;
+  maxTriZSpanMm?: number;
+  maxBodyZSpanMm?: number;
+  maxElevDeviationM?: number;
+  toleranceMm?: number;
+  bodies?: WaterValidationBody[];
+}
 
 export interface PaletteDefinition {
   id: string;
@@ -33,6 +70,7 @@ export interface PreviewData {
   waterModeUsed?: string;
   waterPixelCount?: number;
   waterLevels?: { name: string; kind: string; levelM: number | null }[] | number[] | Record<string, number>;
+  waterValidation?: WaterValidationSummary;
   warnings?: string[];
   attribution?: string;
 }
@@ -54,6 +92,13 @@ export interface GeocodeResult {
   lon: number;
   lat: number;
   bbox?: Bounds;
+}
+
+export interface ReverseGeocodeResult {
+  lon: number;
+  lat: number;
+  name: string | null;
+  displayName: string | null;
 }
 
 export interface PreviewRequest {
@@ -84,6 +129,7 @@ export interface Job {
   logs?: string[];
   meta?: Record<string, unknown>;
   palette?: unknown;
+  waterValidation?: WaterValidationSummary;
   downloadUrl?: string;
   filename?: string;
   bytes?: number;
@@ -101,4 +147,5 @@ export interface PreviewOptions {
   shapeMode: ShapeMode;
   modelSizeMm: number;
   baseMm: number;
+  baseRing: BaseRingOptions;
 }
