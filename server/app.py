@@ -30,7 +30,7 @@ from typing import Any, Callable, Literal
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, field_validator
 
 import data_fetcher
@@ -112,6 +112,10 @@ class PreviewRequest(BoundsMixin):
 
 class SatelliteRequest(BoundsMixin):
     maxPx: int = 1024
+    provider: Literal["sentinel2", "jl1", "esri"] = "sentinel2"
+    jl1Mk: str | None = None
+    jl1Tk: str | None = None
+    jl1Url: str | None = None
 
 
 class BaseRingRequest(BaseModel):
@@ -142,6 +146,10 @@ class ExportRequest(BoundsMixin):
     includeBuildings: bool = False
     smoothContours: bool = True
     format: Literal["3mf", "stl", "glb", "glb-satellite"] = "3mf"
+    satelliteProvider: Literal["sentinel2", "jl1", "esri"] = "sentinel2"
+    jl1Mk: str | None = None
+    jl1Tk: str | None = None
+    jl1Url: str | None = None
     title: str = "GeoRelief_Model"
     baseRing: BaseRingRequest | None = None
 
@@ -436,6 +444,7 @@ def health() -> dict[str, Any]:
         "presets": PRESETS,
         "formats": list(EXPORT_FORMATS),
         "waterModes": list(WATER_MODES),
+        "satelliteProviders": data_fetcher.satellite_providers_info(),
         "attribution": ATTRIBUTION,
     }
 
@@ -577,8 +586,34 @@ def preview_job(req: PreviewRequest) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# satellite preview (Sentinel-2 true colour)
+# satellite preview (Sentinel-2 / 吉林一号 / Esri World Imagery)
 # ---------------------------------------------------------------------------
+@app.get("/api/tiles/jl1/{z}/{x}/{y}")
+def jl1_tile_proxy(
+    z: int,
+    x: int,
+    y: int,
+    mk: str | None = Query(default=None),
+    tk: str | None = Query(default=None),
+    url: str | None = Query(default=None),
+) -> Response:
+    try:
+        blob, ctype = data_fetcher.fetch_jl1_tile_bytes(
+            z, x, y, jl1_mk=mk, jl1_tk=tk, jl1_url=url
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"吉林一号瓦片代理失败：{exc}") from exc
+    return Response(
+        content=blob,
+        media_type=ctype,
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.post("/api/satellite")
 def satellite(req: SatelliteRequest) -> dict[str, Any]:
     try:
@@ -588,9 +623,16 @@ def satellite(req: SatelliteRequest) -> dict[str, Any]:
 
     max_px = _clamp_int(req.maxPx, 256, 1536)
     try:
-        jpeg, meta = data_fetcher.fetch_satellite_jpeg(bounds, max_px)
+        jpeg, meta = data_fetcher.fetch_satellite_by_provider(
+            bounds,
+            max_px,
+            provider=req.provider,
+            jl1_mk=req.jl1Mk,
+            jl1_tk=req.jl1Tk,
+            jl1_url=req.jl1Url,
+        )
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=f"选区无效：{exc}") from exc
+        raise HTTPException(status_code=400, detail=f"参数无效：{exc}") from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
@@ -622,11 +664,14 @@ def satellite(req: SatelliteRequest) -> dict[str, Any]:
         "bounds": list(bounds),
         "width": int(width),
         "height": int(height),
+        "provider": meta.get("provider") or req.provider,
+        "zoom": meta.get("zoom"),
+        "tileCount": meta.get("tileCount"),
         "sceneId": meta.get("sceneId") or meta.get("scene_id") or meta.get("id"),
         "datetime": meta.get("datetime") or meta.get("date"),
         "cloudCover": cloud_cover,
         "imageJpegBase64": base64.b64encode(jpeg).decode("ascii"),
-        "attribution": data_fetcher.SATELLITE_ATTRIBUTION,
+        "attribution": meta.get("attribution") or data_fetcher.SATELLITE_ATTRIBUTION,
     }
 
 
@@ -698,7 +743,14 @@ def export_model(
             raise RuntimeError(f"STL 导出失败：{exc}") from exc
     elif req.format == "glb-satellite":
         try:
-            jpeg_bytes, _sat_meta = data_fetcher.fetch_satellite_jpeg(bounds, 1280)
+            jpeg_bytes, _sat_meta = data_fetcher.fetch_satellite_by_provider(
+                bounds,
+                1280,
+                provider=req.satelliteProvider,
+                jl1_mk=req.jl1Mk,
+                jl1_tk=req.jl1Tk,
+                jl1_url=req.jl1Url,
+            )
         except Exception as exc:
             raise RuntimeError(f"卫星影像贴图获取失败：{exc}") from exc
         try:

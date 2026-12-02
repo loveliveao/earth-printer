@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Box, Camera, CheckCircle2, ChevronRight, Compass, Droplets, Layers3, LoaderCircle, Mountain, Palette as PaletteIcon, RotateCcw, Satellite as SatelliteIcon, Scan, TriangleAlert } from 'lucide-react';
+import { AlertTriangle, Box, Camera, CheckCircle2, ChevronRight, Compass, Droplets, ExternalLink, KeyRound, Layers3, LoaderCircle, Mountain, Palette as PaletteIcon, RotateCcw, Satellite as SatelliteIcon, Scan, Settings2, TriangleAlert, X } from 'lucide-react';
 import { TerrainEngine } from '../three/TerrainEngine';
 import type { CameraChange, CameraView } from '../three/TerrainEngine';
 import { formatNumber } from '../geo';
+import { parseJl1UrlInput } from '../satellite';
 import ExecutionLogs from './ExecutionLogs';
-import type { PaletteDefinition, PreviewData, PreviewJob, PreviewOptions, SatelliteData, WaterMode } from '../types';
+import type { Jl1Config, PaletteDefinition, PreviewData, PreviewJob, PreviewOptions, SatelliteData, SatelliteProvider, SatelliteProviderInfo, WaterMode } from '../types';
 
 interface Props {
   data: PreviewData | null;
   satellite: SatelliteData | null;
   satelliteLoading: boolean;
   satelliteError: string;
+  satelliteProvider: SatelliteProvider;
+  satelliteProviders: SatelliteProviderInfo[];
+  jl1Config: Jl1Config;
+  jl1ServerConfigured: boolean;
+  jl1Ready: boolean;
   options: PreviewOptions;
   palette: PaletteDefinition;
   locationName: string;
@@ -20,18 +26,52 @@ interface Props {
   previewStartedAt: number | null;
   error: string;
   onOptionsChange: (options: Partial<PreviewOptions>) => void;
+  onSatelliteProviderChange: (provider: SatelliteProvider) => void;
+  onJl1ConfigSave: (config: Jl1Config) => void;
   onRetry: (waterMode?: WaterMode) => void;
 }
 
 const scaleCandidates = [100, 200, 500, 1000, 2000, 5000];
 
-export default function TerrainViewport({ data, satellite, satelliteLoading, satelliteError, options, palette, locationName, waterMode, loading, previewJob, previewStartedAt, error, onOptionsChange, onRetry }: Props) {
+export default function TerrainViewport({
+  data,
+  satellite,
+  satelliteLoading,
+  satelliteError,
+  satelliteProvider,
+  satelliteProviders,
+  jl1Config,
+  jl1ServerConfigured,
+  jl1Ready,
+  options,
+  palette,
+  locationName,
+  waterMode,
+  loading,
+  previewJob,
+  previewStartedAt,
+  error,
+  onOptionsChange,
+  onSatelliteProviderChange,
+  onJl1ConfigSave,
+  onRetry,
+}: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<TerrainEngine | null>(null);
   const [engineError, setEngineError] = useState('');
   const [view, setView] = useState<CameraView>('perspective');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [cameraState, setCameraState] = useState<CameraChange>({ azimuthDeg: 0, azimuthWrappedDeg: 0, mmPerPixel: 0 });
+  const [jl1DrawerOpen, setJl1DrawerOpen] = useState(false);
+  const [mkDraft, setMkDraft] = useState(jl1Config.mk);
+  const [tkDraft, setTkDraft] = useState(jl1Config.tk);
+  const [urlDraft, setUrlDraft] = useState(jl1Config.url || '');
+
+  useEffect(() => {
+    setMkDraft(jl1Config.mk);
+    setTkDraft(jl1Config.tk);
+    setUrlDraft(jl1Config.url || '');
+  }, [jl1Config]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -164,8 +204,135 @@ export default function TerrainViewport({ data, satellite, satelliteLoading, sat
               <button className={options.viewMode === 'terrain' ? 'active' : ''} onClick={() => onOptionsChange({ viewMode: 'terrain' })}><PaletteIcon size={15} />海拔分色（默认）</button>
               <button className={options.viewMode === 'satellite' ? 'active' : ''} onClick={() => onOptionsChange({ viewMode: 'satellite' })}><SatelliteIcon size={15} />卫星真彩</button>
             </div>
-            {options.viewMode === 'satellite' && satelliteLoading && <div className="satellite-status"><LoaderCircle size={13} className="spin" />卫星影像加载中，暂显示地形分色</div>}
-            {options.viewMode === 'satellite' && !satelliteLoading && satelliteError && <div className="satellite-status is-error" title={satelliteError}>卫星影像不可用，已使用地形分色 · {satelliteError}</div>}
+            {options.viewMode === 'satellite' && (
+              <div className="sat-provider-bar glass-control" role="group" aria-label="卫星图源">
+                <span>图源</span>
+                {satelliteProviders.map((prov) => {
+                  const active = satelliteProvider === prov.id;
+                  const needsConfig = prov.id === 'jl1' && !jl1Ready;
+                  return (
+                    <button
+                      key={prov.id}
+                      type="button"
+                      className={active ? 'active' : ''}
+                      data-testid={`sat-provider-${prov.id}`}
+                      title={prov.description}
+                      onClick={() => {
+                        onSatelliteProviderChange(prov.id);
+                        if (prov.id === 'jl1' && !jl1Ready) setJl1DrawerOpen(true);
+                      }}
+                    >
+                      <span>{prov.name}</span>
+                      <small>{prov.resolution}</small>
+                      {needsConfig && <i className="key-dot" title="需配置免费密钥" />}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  className={`sat-key-btn ${jl1DrawerOpen ? 'active' : ''}`}
+                  data-testid="jl1-config-toggle"
+                  title="配置吉林一号密钥 (mk / tk)"
+                  aria-label="配置吉林一号密钥"
+                  onClick={() => setJl1DrawerOpen((open) => !open)}
+                >
+                  <Settings2 size={13} />
+                </button>
+              </div>
+            )}
+            {options.viewMode === 'satellite' && jl1DrawerOpen && (
+              <div className="jl1-config-card glass-control" data-testid="jl1-config-card">
+                <div className="jl1-config-head">
+                  <strong><KeyRound size={13} />吉林一号 0.5m 密钥配置</strong>
+                  <button type="button" className="icon-button" aria-label="关闭吉林一号配置" onClick={() => setJl1DrawerOpen(false)}><X size={14} /></button>
+                </div>
+                {jl1ServerConfigured && !(jl1Config.mk && jl1Config.tk) && (
+                  <div className="jl1-server-badge"><CheckCircle2 size={12} />服务端已配置默认密钥，可直接使用（此处填写将覆盖）</div>
+                )}
+                <p className="jl1-help">
+                  前往 <a href="https://www.jl1mall.com/rskit/" target="_blank" rel="noreferrer">吉林一号网 <ExternalLink size={11} /></a> 实名注册可免费领取每日调用额度。可直接粘贴完整切片链接自动解析：
+                </p>
+                <label className="jl1-field">
+                  <span>粘贴完整链接（自动提取 mk / tk）</span>
+                  <input
+                    type="text"
+                    placeholder="https://api.jl1mall.com/getMap/{z}/{x}/{-y}?mk=...&tk=..."
+                    value={urlDraft}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setUrlDraft(val);
+                      const parsed = parseJl1UrlInput(val);
+                      if (parsed?.mk) setMkDraft(parsed.mk);
+                      if (parsed?.tk) setTkDraft(parsed.tk);
+                    }}
+                  />
+                </label>
+                <div className="jl1-pair">
+                  <label className="jl1-field">
+                    <span>MK（图源 ID）</span>
+                    <input
+                      type="text"
+                      data-testid="jl1-mk-input"
+                      placeholder="输入 mk"
+                      value={mkDraft}
+                      onChange={(event) => setMkDraft(event.target.value)}
+                    />
+                  </label>
+                  <label className="jl1-field">
+                    <span>TK（密钥 Token）</span>
+                    <input
+                      type="password"
+                      data-testid="jl1-tk-input"
+                      placeholder="输入 tk"
+                      value={tkDraft}
+                      onChange={(event) => setTkDraft(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="jl1-actions">
+                  {(jl1Config.mk || jl1Config.tk) && (
+                    <button
+                      type="button"
+                      className="jl1-clear-btn"
+                      onClick={() => {
+                        setMkDraft('');
+                        setTkDraft('');
+                        setUrlDraft('');
+                        onJl1ConfigSave({ mk: '', tk: '', url: '' });
+                      }}
+                    >
+                      清空本地密钥
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="jl1-save-btn"
+                    data-testid="jl1-save-btn"
+                    onClick={() => {
+                      onJl1ConfigSave({ mk: mkDraft, tk: tkDraft, url: urlDraft });
+                      setJl1DrawerOpen(false);
+                    }}
+                  >
+                    保存并加载吉林一号
+                  </button>
+                </div>
+                <small className="jl1-note">密钥仅保存在本机浏览器 localStorage（或在服务器 server/.env 配置 JL1_MK / JL1_TK）。</small>
+              </div>
+            )}
+            {options.viewMode === 'satellite' && satelliteLoading && (
+              <div className="satellite-status">
+                <LoaderCircle size={13} className="spin" />
+                正在加载{satelliteProvider === 'jl1' ? '吉林一号 0.5m' : satelliteProvider === 'esri' ? 'Esri 高清' : 'Sentinel-2'}影像…
+              </div>
+            )}
+            {options.viewMode === 'satellite' && !satelliteLoading && satelliteError && (
+              <div className="satellite-status is-error" title={satelliteError}>
+                <span>{satelliteError}</span>
+                {satelliteProvider === 'jl1' && (
+                  <button type="button" className="sat-inline-btn" onClick={() => setJl1DrawerOpen(true)}>去配置</button>
+                )}
+              </div>
+            )}
           </div>
           <div className="viewport-stats">
             <span><Layers3 size={13} />{data.cols} × {data.rows}</span>

@@ -15,6 +15,7 @@ interface Props {
   locationName: string;
   focusNonce: number;
   loading: boolean;
+  jl1TileUrl?: string | null;
   onBoundsChange: (bounds: Bounds) => void;
   onShapeChange: (shape: ShapeMode) => void;
   onSpanChange: (span: number) => void;
@@ -304,7 +305,7 @@ export default function SelectionPanel(props: Props) {
 
       <section className="panel-section map-section">
         <div className="section-label"><span>框选地形范围</span><span className="map-coordinate">{Math.abs(centerLat).toFixed(3)}°{centerLat >= 0 ? 'N' : 'S'}&nbsp; {Math.abs(centerLon).toFixed(3)}°{centerLon >= 0 ? 'E' : 'W'}</span></div>
-        <MapSelector bounds={bounds} shapeMode={shapeMode} focusNonce={props.focusNonce} onBoundsChange={props.onBoundsChange} onShapeChange={props.onShapeChange} onClose={props.onMapClose} />
+        <MapSelector bounds={bounds} shapeMode={shapeMode} focusNonce={props.focusNonce} jl1TileUrl={props.jl1TileUrl} onBoundsChange={props.onBoundsChange} onShapeChange={props.onShapeChange} onClose={props.onMapClose} />
         <div className="coverage-row">
           <div><small>实际覆盖</small><strong>{(size.width / 1000).toFixed(2)} <i>×</i> {(size.height / 1000).toFixed(2)} <em>km</em></strong></div>
           <div><small>选区面积</small><strong>{(area / 1e6).toFixed(1)} <em>km²</em></strong></div>

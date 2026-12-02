@@ -15,11 +15,14 @@ interface Props {
   bounds: Bounds;
   shapeMode: ShapeMode;
   focusNonce: number;
+  jl1TileUrl?: string | null;
   onBoundsChange: (bounds: Bounds) => void;
   onShapeChange: (shape: ShapeMode) => void;
   modal?: boolean;
   onClose?: () => void;
 }
+
+type MapBasemap = 'osm' | 'satellite' | 'jl1';
 
 const shapes: { id: ShapeMode; label: string; icon: typeof Box }[] = [
   { id: 'rect', label: '1:1', icon: Box },
@@ -28,33 +31,41 @@ const shapes: { id: ShapeMode; label: string; icon: typeof Box }[] = [
   { id: 'hexagon', label: '六边形', icon: Hexagon },
 ];
 
-function mapStyle(source: 'osm' | 'satellite'): StyleSpecification {
-  const satellite = source === 'satellite';
+function mapStyle(source: MapBasemap, jl1TileUrl?: string | null): StyleSpecification {
+  const isJl1 = source === 'jl1' && Boolean(jl1TileUrl);
+  const satellite = source === 'satellite' || isJl1;
+  const tileUrl = isJl1
+    ? `${window.location.origin}${jl1TileUrl}`
+    : source === 'satellite'
+      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   return {
     version: 8,
     sources: {
       base: {
         type: 'raster',
-        tiles: satellite
-          ? ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']
-          : ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tiles: [tileUrl],
         tileSize: 256,
-        maxzoom: 19,
-        attribution: satellite ? 'Esri World Imagery' : '© OpenStreetMap contributors',
+        maxzoom: isJl1 ? 18 : 19,
+        attribution: isJl1
+          ? '© 吉林一号 长光卫星'
+          : source === 'satellite'
+            ? 'Esri World Imagery'
+            : '© OpenStreetMap contributors',
       },
     },
-    layers: [{ id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': satellite ? -0.2 : -0.65, 'raster-brightness-max': 0.82 } }],
+    layers: [{ id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': satellite ? -0.12 : -0.65, 'raster-brightness-max': satellite ? 0.92 : 0.82 } }],
   };
 }
 
-export default function MapSelector({ bounds, shapeMode, focusNonce, onBoundsChange, onShapeChange, modal = false, onClose }: Props) {
+export default function MapSelector({ bounds, shapeMode, focusNonce, jl1TileUrl, onBoundsChange, onShapeChange, modal = false, onClose }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const interactionRef = useRef<Interaction | null>(null);
   const frameRef = useRef<Frame>({ cx: 160, cy: 140, w: 180, h: 180 });
   const boundsRef = useRef(bounds);
   const [ready, setReady] = useState(false);
-  const [source, setSource] = useState<'osm' | 'satellite'>('osm');
+  const [source, setSource] = useState<MapBasemap>('osm');
   const [frame, setFrameState] = useState<Frame>(frameRef.current);
   const [dragging, setDragging] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -153,8 +164,9 @@ export default function MapSelector({ bounds, shapeMode, focusNonce, onBoundsCha
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    map.setStyle(mapStyle(source));
-  }, [source, ready]);
+    const effectiveSource: MapBasemap = source === 'jl1' && !jl1TileUrl ? 'satellite' : source;
+    map.setStyle(mapStyle(effectiveSource, jl1TileUrl));
+  }, [source, jl1TileUrl, ready]);
 
   const aspect = shapeAspect(shapeMode);
 
@@ -238,7 +250,10 @@ export default function MapSelector({ bounds, shapeMode, focusNonce, onBoundsCha
       <div ref={containerRef} className="selection-map" />
       <div className="map-source-switch glass-control">
         <button className={source === 'osm' ? 'active' : ''} onClick={() => setSource('osm')} title="OpenStreetMap 地图"><Layers size={14} />地图</button>
-        <button className={source === 'satellite' ? 'active' : ''} onClick={() => setSource('satellite')} title="Esri World Imagery 卫星图"><Satellite size={14} />卫星</button>
+        <button className={source === 'satellite' ? 'active' : ''} onClick={() => setSource('satellite')} title="Esri World Imagery 卫星图"><Satellite size={14} />Esri</button>
+        {jl1TileUrl && (
+          <button className={source === 'jl1' ? 'active' : ''} onClick={() => setSource('jl1')} title="吉林一号 0.5m 高清卫星图">吉林一号</button>
+        )}
       </div>
       {!modal && <button className="map-expand glass-control" onClick={() => setExpanded(true)} title="在大地图中调整选框"><Maximize2 size={15} />放大选框</button>}
       {ready && (
@@ -276,7 +291,7 @@ export default function MapSelector({ bounds, shapeMode, focusNonce, onBoundsCha
                 <button className="icon-button map-modal-close" onClick={closeExpanded} aria-label="关闭放大选框"><X size={20} /></button>
               </div>
             </div>
-            <MapSelector bounds={bounds} shapeMode={shapeMode} focusNonce={focusNonce} onBoundsChange={onBoundsChange} onShapeChange={onShapeChange} modal />
+            <MapSelector bounds={bounds} shapeMode={shapeMode} focusNonce={focusNonce} jl1TileUrl={jl1TileUrl} onBoundsChange={onBoundsChange} onShapeChange={onShapeChange} modal />
           </section>
         </div>,
         document.body,

@@ -17,7 +17,30 @@ import {
 } from './api';
 import { boundsAround, centerOf, exportShape, formatCoordinateName, spanOf } from './geo';
 import type { FavoritePlace } from './favorites';
-import type { Bounds, Job, PaletteDefinition, Preset, PreviewData, PreviewJob, PreviewOptions, SatelliteData, ShapeMode, WaterMode } from './types';
+import {
+  buildJl1ProxyTileUrl,
+  DEFAULT_SATELLITE_PROVIDERS,
+  loadJl1Config,
+  loadSavedProvider,
+  saveJl1Config,
+  saveSatelliteProvider,
+  stitchEsriInBrowser,
+} from './satellite';
+import type {
+  Bounds,
+  Jl1Config,
+  Job,
+  PaletteDefinition,
+  Preset,
+  PreviewData,
+  PreviewJob,
+  PreviewOptions,
+  SatelliteData,
+  SatelliteProvider,
+  SatelliteProviderInfo,
+  ShapeMode,
+  WaterMode,
+} from './types';
 
 const initialPalette = DEFAULT_PALETTES[0];
 const initialColors = [...initialPalette.terrain_colors.map(([, color]) => color), initialPalette.water_color?.[1]].filter(Boolean) as string[];
@@ -40,6 +63,14 @@ export default function App() {
   const [locationName, setLocationName] = useState('蒲石河');
   const [focusNonce, setFocusNonce] = useState(0);
   const [waterMode, setWaterMode] = useState<WaterMode>('auto');
+  const [satelliteProviders, setSatelliteProviders] = useState<SatelliteProviderInfo[]>(DEFAULT_SATELLITE_PROVIDERS);
+  const [jl1Config, setJl1Config] = useState<Jl1Config>(() => loadJl1Config());
+  const [satelliteProvider, setSatelliteProvider] = useState<SatelliteProvider>(() => {
+    const saved = loadSavedProvider();
+    if (saved) return saved;
+    const initialJl1 = loadJl1Config();
+    return initialJl1.mk && initialJl1.tk ? 'jl1' : 'esri';
+  });
   const [data, setData] = useState<PreviewData | null>(null);
   const [satellite, setSatellite] = useState<SatelliteData | null>(null);
   const [satelliteLoading, setSatelliteLoading] = useState(false);
@@ -67,6 +98,7 @@ export default function App() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const previewAbort = useRef<AbortController | null>(null);
+  const satAbort = useRef<AbortController | null>(null);
   const revGeoAbort = useRef<AbortController | null>(null);
   const revGeoTimer = useRef<number | null>(null);
   const boundsRef = useRef<Bounds>(DEFAULT_BOUNDS);
@@ -85,6 +117,16 @@ export default function App() {
     boundsRef.current = bounds;
   }, [bounds]);
 
+  const jl1ServerConfigured = useMemo(
+    () => Boolean(satelliteProviders.find((item) => item.id === 'jl1')?.configured),
+    [satelliteProviders],
+  );
+  const jl1Ready = jl1ServerConfigured || Boolean(jl1Config.mk && jl1Config.tk);
+  const jl1TileUrl = useMemo(
+    () => buildJl1ProxyTileUrl(jl1Config, jl1ServerConfigured),
+    [jl1Config, jl1ServerConfigured],
+  );
+
   useEffect(() => {
     let cancelled = false;
     getHealth().then((health) => {
@@ -92,6 +134,10 @@ export default function App() {
       setService(health.ok ? 'online' : 'offline');
       setPalettes(health.palettes);
       setPresets(health.presets);
+      setSatelliteProviders(health.satelliteProviders);
+      if (!loadSavedProvider() && health.satelliteProviders.some((p) => p.id === 'jl1' && p.configured)) {
+        setSatelliteProvider('jl1');
+      }
     }).catch(() => { if (!cancelled) setService('offline'); });
     return () => { cancelled = true; };
   }, []);
@@ -108,6 +154,7 @@ export default function App() {
   useEffect(() => () => {
     mounted.current = false;
     previewAbort.current?.abort();
+    satAbort.current?.abort();
     cancelReverseGeocode();
     pollGeneration.current += 1;
   }, [cancelReverseGeocode]);
@@ -286,8 +333,84 @@ export default function App() {
     setFocusNonce((value) => value + 1);
   }, [cancelReverseGeocode, resetExportJob]);
 
+  const fetchSatelliteTexture = useCallback((
+    targetBounds: Bounds,
+    provider: SatelliteProvider,
+    jl1Cfg: Jl1Config,
+    serverHasJl1: boolean,
+  ) => {
+    satAbort.current?.abort();
+    const controller = new AbortController();
+    satAbort.current = controller;
+    setSatellite(null);
+    setSatelliteError('');
+
+    if (provider === 'jl1' && !serverHasJl1 && !(jl1Cfg.mk && jl1Cfg.tk)) {
+      setSatelliteLoading(false);
+      setSatelliteError('请先配置吉林一号免费密钥（mk / tk），或切换 Esri / Sentinel-2');
+      return;
+    }
+
+    setSatelliteLoading(true);
+    void (async () => {
+      try {
+        const texture = await postSatellite(targetBounds, 1024, {
+          provider,
+          jl1: jl1Cfg,
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted && mounted.current) setSatellite(texture);
+      } catch (reason) {
+        if (controller.signal.aborted || !mounted.current) return;
+        const msg = reason instanceof Error ? reason.message : '卫星影像暂时不可用';
+        if (provider === 'esri' && /403|拒绝|网络|Esri/i.test(msg)) {
+          try {
+            const browserTexture = await stitchEsriInBrowser(targetBounds, 1024, controller.signal);
+            if (!controller.signal.aborted && mounted.current) {
+              setSatellite(browserTexture);
+              setSatelliteError('');
+            }
+            return;
+          } catch (fallbackReason) {
+            if (controller.signal.aborted || !mounted.current) return;
+            setSatelliteError(fallbackReason instanceof Error ? fallbackReason.message : msg);
+            return;
+          }
+        }
+        setSatelliteError(msg);
+      } finally {
+        if (!controller.signal.aborted && mounted.current) setSatelliteLoading(false);
+      }
+    })();
+  }, []);
+
+  const changeSatelliteProvider = useCallback((next: SatelliteProvider) => {
+    setSatelliteProvider(next);
+    saveSatelliteProvider(next);
+    resetExportJob();
+    if (data) {
+      fetchSatelliteTexture(data.bounds, next, jl1Config, jl1ServerConfigured);
+    }
+  }, [data, fetchSatelliteTexture, jl1Config, jl1ServerConfigured, resetExportJob]);
+
+  const updateJl1Config = useCallback((next: Jl1Config) => {
+    const saved = saveJl1Config(next);
+    setJl1Config(saved);
+    resetExportJob();
+    if (saved.mk && saved.tk) {
+      setSatelliteProvider('jl1');
+      saveSatelliteProvider('jl1');
+      if (data) {
+        fetchSatelliteTexture(data.bounds, 'jl1', saved, jl1ServerConfigured);
+      }
+    } else if (data && satelliteProvider === 'jl1') {
+      fetchSatelliteTexture(data.bounds, 'jl1', saved, jl1ServerConfigured);
+    }
+  }, [data, fetchSatelliteTexture, jl1ServerConfigured, resetExportJob, satelliteProvider]);
+
   const generatePreview = useCallback(async (waterModeOverride?: WaterMode) => {
     previewAbort.current?.abort();
+    satAbort.current?.abort();
     const controller = new AbortController();
     previewAbort.current = controller;
     const requestedWaterMode = waterModeOverride || waterMode;
@@ -323,16 +446,7 @@ export default function App() {
 
       // Do not split the DEM request's bandwidth: stream the lighter satellite
       // texture only after elevation data is ready to render.
-      setSatelliteLoading(true);
-      void postSatellite(bounds, 1024, controller.signal).then((texture) => {
-        if (!controller.signal.aborted && mounted.current) setSatellite(texture);
-      }).catch((reason) => {
-        if (!controller.signal.aborted && mounted.current) {
-          setSatelliteError(reason instanceof Error ? reason.message : '卫星影像暂时不可用');
-        }
-      }).finally(() => {
-        if (!controller.signal.aborted && mounted.current) setSatelliteLoading(false);
-      });
+      fetchSatelliteTexture(result.bounds, satelliteProvider, jl1Config, jl1ServerConfigured);
     } catch (reason) {
       if ((reason as Error).name !== 'AbortError' && mounted.current) {
         setError(reason instanceof Error ? reason.message : '地形服务暂时不可用');
@@ -340,7 +454,7 @@ export default function App() {
     } finally {
       if (!controller.signal.aborted && mounted.current) setLoading(false);
     }
-  }, [bounds, palette, palettes, resetExportJob, settings.includeBuildings, settings.includeDams, thresholdsFor, waterMode]);
+  }, [bounds, fetchSatelliteTexture, jl1Config, jl1ServerConfigured, palette, palettes, resetExportJob, satelliteProvider, settings.includeBuildings, settings.includeDams, thresholdsFor, waterMode]);
 
   const download = useCallback(() => {
     if (!job) return;
@@ -384,6 +498,14 @@ export default function App() {
         includeBuildings: settings.includeBuildings,
         smoothContours: settings.smoothContours,
         format: settings.format,
+        ...(settings.format === 'glb-satellite'
+          ? {
+            satelliteProvider,
+            ...(satelliteProvider === 'jl1' && jl1Config.mk ? { jl1Mk: jl1Config.mk } : {}),
+            ...(satelliteProvider === 'jl1' && jl1Config.tk ? { jl1Tk: jl1Config.tk } : {}),
+            ...(satelliteProvider === 'jl1' && jl1Config.url ? { jl1Url: jl1Config.url } : {}),
+          }
+          : {}),
         title: exportTitle,
         baseRing: options.baseRing,
       });
@@ -454,6 +576,7 @@ export default function App() {
           locationName={locationName}
           focusNonce={focusNonce}
           loading={loading}
+          jl1TileUrl={jl1TileUrl}
           onBoundsChange={updateBounds}
           onShapeChange={changeShape}
           onSpanChange={changeSpan}
@@ -472,6 +595,11 @@ export default function App() {
             satellite={satellite}
             satelliteLoading={satelliteLoading}
             satelliteError={satelliteError}
+            satelliteProvider={satelliteProvider}
+            satelliteProviders={satelliteProviders}
+            jl1Config={jl1Config}
+            jl1ServerConfigured={jl1ServerConfigured}
+            jl1Ready={jl1Ready}
             options={options}
             palette={palette}
             locationName={locationName}
@@ -481,6 +609,8 @@ export default function App() {
             previewStartedAt={previewStartedAt}
             error={error}
             onOptionsChange={updateOptions}
+            onSatelliteProviderChange={changeSatelliteProvider}
+            onJl1ConfigSave={updateJl1Config}
             onRetry={(nextWaterMode) => {
               if (nextWaterMode) setWaterMode(nextWaterMode);
               void generatePreview(nextWaterMode);
@@ -493,6 +623,7 @@ export default function App() {
           palettes={palettes}
           palette={palette}
           settings={settings}
+          satelliteProvider={satelliteProvider}
           job={job}
           exporting={exporting}
           exportError={exportError}

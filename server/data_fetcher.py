@@ -18,6 +18,7 @@ string that the API forwards to the UI.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 import os
@@ -25,12 +26,15 @@ import shutil
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import requests
 import shapely
+from PIL import Image
 from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.ops import unary_union
 
@@ -81,6 +85,21 @@ ATTRIBUTION = (
     "NDWI: Sentinel-2 L2A © ESA"
 )
 SATELLITE_ATTRIBUTION = "影像: Sentinel-2 L2A 真彩色 © ESA Copernicus · 数据源 Earth Search (AWS)"
+JL1_ATTRIBUTION = "影像: 吉林一号 0.5m 高清一张图 © 长光卫星"
+ESRI_ATTRIBUTION = "影像: Esri World Imagery · Maxar / Earthstar Geographics"
+DEFAULT_JL1_TILE_URL = "https://api.jl1mall.com/getMap/{z}/{x}/{-y}?mk={mk}&tk={tk}"
+ESRI_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+# api.jl1mall.com returns HTTP 200 with this exact 2194-byte WebP placeholder
+# when mk/tk is missing, invalid, or unauthorised.
+JL1_INVALID_TILE_SHA256 = "b05674baf0a6d225e329c1ded54361b65b9df391d99e6df11d8b9d3cab94862e"
+TILE_HTTP_TIMEOUT_S = 15.0
+TILE_MAX_WORKERS = 8
+TILE_MAX_COUNT = 81
+SATELLITE_PROVIDERS = ("jl1", "esri", "sentinel2")
+_BROWSER_UA = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -372,8 +391,496 @@ def fetch_satellite_jpeg(
         meta = {"bounds": list(bb), "maxPx": max_px}
     meta.setdefault("bounds", list(bb))
     meta.setdefault("maxPx", max_px)
+    meta.setdefault("provider", "sentinel2")
+    meta.setdefault("attribution", SATELLITE_ATTRIBUTION)
     _write_json(meta_path, meta)
     return data, meta
+
+
+# ---------------------------------------------------------------------------
+# Multi-source satellite tile mosaic (吉林一号 / Esri World Imagery)
+# ---------------------------------------------------------------------------
+def _load_dotenv_values() -> dict[str, str]:
+    """Read simple KEY=VALUE entries from ``server/.env`` (env vars override)."""
+    values: dict[str, str] = {}
+    for candidate in (REPO_DIR / ".env", SERVER_DIR / ".env", SERVER_DIR / ".env.local"):
+        if not candidate.is_file():
+            continue
+        try:
+            for raw_line in candidate.read_text("utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k:
+                    values[k] = v
+        except OSError:
+            continue
+    return values
+
+
+def _env_or_dotenv(name: str, dotenv_vals: dict[str, str]) -> str:
+    val = os.environ.get(name)
+    if val is not None and val.strip():
+        return val.strip()
+    return dotenv_vals.get(name, "").strip()
+
+
+def _parse_jl1_template_and_keys(
+    raw_url: str | None, mk: str, tk: str
+) -> tuple[str, str, str]:
+    """Extract mk/tk if embedded in a pasted Jilin-1 URL and normalise template."""
+    url = (raw_url or "").strip()
+    if not url:
+        return DEFAULT_JL1_TILE_URL, mk, tk
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("吉林一号瓦片地址必须以 http:// 或 https:// 开头")
+    qs = parse_qs(parsed.query)
+    if not mk and qs.get("mk"):
+        cand = qs["mk"][0].strip()
+        if cand and "{mk}" not in cand:
+            mk = cand
+    if not tk and qs.get("tk"):
+        cand = qs["tk"][0].strip()
+        if cand and "{tk}" not in cand:
+            tk = cand
+    if "{z}" not in url or "{x}" not in url or ("{-y}" not in url and "{y}" not in url):
+        # User pasted a bare URL or partial template without placeholders;
+        # fall back to the official endpoint while preserving extracted mk/tk.
+        return DEFAULT_JL1_TILE_URL, mk, tk
+    return url, mk, tk
+
+
+def _validate_client_jl1_url(url: str) -> None:
+    """Prevent SSRF by restricting client-supplied JL1 URLs to official domains."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    allowed = (
+        host == "jl1mall.com"
+        or host.endswith(".jl1mall.com")
+        or host == "jl1.cn"
+        or host.endswith(".jl1.cn")
+    )
+    if parsed.scheme not in ("http", "https") or not allowed:
+        raise ValueError("前端自定义吉林一号地址仅允许 *.jl1mall.com 或 *.jl1.cn 域名")
+
+
+def get_jl1_config(
+    override_mk: str | None = None,
+    override_tk: str | None = None,
+    override_url: str | None = None,
+) -> dict[str, Any]:
+    """Resolve Jilin-1 credentials from overrides, environment, or ``server/.env``."""
+    dotenv_vals = _load_dotenv_values()
+    env_mk = _env_or_dotenv("JL1_MK", dotenv_vals)
+    env_tk = _env_or_dotenv("JL1_TK", dotenv_vals)
+    env_url = _env_or_dotenv("JL1_TILE_URL", dotenv_vals)
+
+    has_client_override = bool(
+        (override_mk and override_mk.strip())
+        or (override_tk and override_tk.strip())
+        or (override_url and override_url.strip())
+    )
+    mk = (override_mk or "").strip() or env_mk
+    tk = (override_tk or "").strip() or env_tk
+    raw_url = (override_url or "").strip() or env_url
+    url_template, mk, tk = _parse_jl1_template_and_keys(raw_url, mk, tk)
+    if override_url and override_url.strip():
+        _validate_client_jl1_url(url_template)
+
+    configured = bool(mk and tk)
+    source = "client" if has_client_override else ("server" if (env_mk and env_tk) else "none")
+    return {
+        "mk": mk,
+        "tk": tk,
+        "url_template": url_template,
+        "configured": configured,
+        "serverConfigured": bool(env_mk and env_tk),
+        "source": source,
+    }
+
+
+def satellite_providers_info() -> list[dict[str, Any]]:
+    """Describe available satellite imagery providers for ``/api/health``."""
+    jl1_cfg = get_jl1_config()
+    return [
+        {
+            "id": "jl1",
+            "name": "吉林一号",
+            "label": "吉林一号 · 0.5m",
+            "resolution": "0.5 m",
+            "requiresKey": True,
+            "configured": bool(jl1_cfg["serverConfigured"]),
+            "attribution": JL1_ATTRIBUTION,
+            "description": "国内最新 0.5m 亚米级高清一张图（WGS84 无偏移，实名可每日免费领调用额度）",
+        },
+        {
+            "id": "esri",
+            "name": "Esri 高清",
+            "label": "Esri World Imagery",
+            "resolution": "0.5–1 m",
+            "requiresKey": False,
+            "configured": True,
+            "attribution": ESRI_ATTRIBUTION,
+            "description": "免 Key 全球高清卫星影像（WGS84 无偏移，个人预览即开即用）",
+        },
+        {
+            "id": "sentinel2",
+            "name": "Sentinel-2",
+            "label": "Sentinel-2 L2A · 10m",
+            "resolution": "10 m",
+            "requiresKey": False,
+            "configured": True,
+            "attribution": SATELLITE_ATTRIBUTION,
+            "description": "ESA 开源可商用卫星影像（全球覆盖、免 Key、定期更新）",
+        },
+    ]
+
+
+def _lon_to_tile_x_f(lon: float, z: int) -> float:
+    return (lon + 180.0) / 360.0 * float(1 << z)
+
+
+def _lat_to_tile_y_f(lat: float, z: int) -> float:
+    lat_c = max(-85.05112878, min(85.05112878, float(lat)))
+    rad = math.radians(lat_c)
+    return (1.0 - math.log(math.tan(rad) + 1.0 / math.cos(rad)) / math.pi) * 0.5 * float(1 << z)
+
+
+def _choose_tile_zoom(
+    bounds: tuple[float, float, float, float],
+    max_px: int,
+    max_zoom: int = 18,
+    max_tiles: int = TILE_MAX_COUNT,
+) -> tuple[int, int, int, int, int]:
+    """Pick the highest zoom that reaches ``max_px`` without exceeding ``max_tiles``."""
+    w, s, e, n = bounds
+    best: tuple[int, int, int, int, int] | None = None
+    for z in range(1, max_zoom + 1):
+        n_tiles = 1 << z
+        x0 = max(0, min(n_tiles - 1, int(math.floor(_lon_to_tile_x_f(w, z)))))
+        x1 = max(0, min(n_tiles - 1, int(math.floor(_lon_to_tile_x_f(e, z) - 1e-12))))
+        y0 = max(0, min(n_tiles - 1, int(math.floor(_lat_to_tile_y_f(n, z)))))
+        y1 = max(0, min(n_tiles - 1, int(math.floor(_lat_to_tile_y_f(s, z) - 1e-12))))
+        if x1 < x0:
+            x1 = x0
+        if y1 < y0:
+            y1 = y0
+        count = (x1 - x0 + 1) * (y1 - y0 + 1)
+        if count > max_tiles:
+            if best is not None:
+                return best
+            return z, x0, x1, y0, y1
+        best = (z, x0, x1, y0, y1)
+        px_w = (_lon_to_tile_x_f(e, z) - _lon_to_tile_x_f(w, z)) * 256.0
+        px_h = (_lat_to_tile_y_f(s, z) - _lat_to_tile_y_f(n, z)) * 256.0
+        if max(px_w, px_h) >= max_px * 1.05:
+            return best
+    assert best is not None
+    return best
+
+
+def _format_jl1_url(template: str, z: int, x: int, y_xyz: int, mk: str, tk: str) -> str:
+    y_tms = (1 << z) - 1 - y_xyz
+    url = (
+        template.replace("{z}", str(z))
+        .replace("{x}", str(x))
+        .replace("{-y}", str(y_tms))
+        .replace("{y}", str(y_xyz))
+        .replace("{mk}", mk)
+        .replace("{tk}", tk)
+    )
+    if "mk=" not in url and mk:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}mk={mk}&tk={tk}"
+    return url
+
+
+def _output_dimensions_for(bounds: tuple[float, float, float, float], max_px: int) -> tuple[int, int]:
+    gw, gh = ground_size_m(bounds)
+    longest = max(gw, gh, 1e-6)
+    return (
+        max(16, int(round(max_px * gw / longest))),
+        max(16, int(round(max_px * gh / longest))),
+    )
+
+
+def _is_jl1_invalid_tile(raw: bytes) -> bool:
+    if len(raw) == 2194 and hashlib.sha256(raw).hexdigest() == JL1_INVALID_TILE_SHA256:
+        return True
+    return False
+
+
+def fetch_jl1_tile_bytes(
+    z: int,
+    x: int,
+    y_xyz: int,
+    jl1_mk: str | None = None,
+    jl1_tk: str | None = None,
+    jl1_url: str | None = None,
+) -> tuple[bytes, str]:
+    """Proxy one Jilin-1 tile for the 2D MapLibre map (XYZ -> TMS flip server-side)."""
+    if not (0 <= z <= 20):
+        raise ValueError("zoom 超出范围 (0-20)")
+    n_tiles = 1 << z
+    if not (0 <= x < n_tiles and 0 <= y_xyz < n_tiles):
+        raise ValueError("瓦片行列号超出范围")
+    cfg = get_jl1_config(jl1_mk, jl1_tk, jl1_url)
+    if not cfg["configured"]:
+        raise RuntimeError("尚未配置吉林一号密钥（mk / tk），请在界面设置或在 server/.env 中配置 JL1_MK 与 JL1_TK")
+    url = _format_jl1_url(cfg["url_template"], z, x, y_xyz, cfg["mk"], cfg["tk"])
+    try:
+        resp = requests.get(
+            url,
+            headers={"User-Agent": _BROWSER_UA, "Accept": "image/webp,image/png,image/jpeg,*/*"},
+            timeout=TILE_HTTP_TIMEOUT_S,
+        )
+    except requests.RequestException as exc:
+        raise RuntimeError(f"连接吉林一号瓦片服务失败：{exc}") from exc
+    if resp.status_code in (401, 403):
+        raise RuntimeError("吉林一号鉴权失败（401/403），请检查 mk / tk 或免费流量额度")
+    if resp.status_code != 200:
+        raise RuntimeError(f"吉林一号瓦片返回 HTTP {resp.status_code}")
+    ctype = (resp.headers.get("content-type") or "image/webp").split(";")[0].strip().lower()
+    if not ctype.startswith("image/"):
+        raise RuntimeError("吉林一号返回非图像响应，请检查 mk / tk 是否有效")
+    if _is_jl1_invalid_tile(resp.content):
+        raise RuntimeError("吉林一号密钥（mk / tk）无效、未授权或免费流量已用完，请核对后重试")
+    return resp.content, ctype
+
+
+def _download_single_tile(
+    session: requests.Session,
+    provider: str,
+    z: int,
+    x: int,
+    y_xyz: int,
+    jl1_cfg: dict[str, Any] | None,
+) -> tuple[int, int, bytes | None, str | None]:
+    if provider == "jl1":
+        assert jl1_cfg is not None
+        url = _format_jl1_url(jl1_cfg["url_template"], z, x, y_xyz, jl1_cfg["mk"], jl1_cfg["tk"])
+    else:
+        url = (
+            ESRI_TILE_URL.replace("{z}", str(z))
+            .replace("{y}", str(y_xyz))
+            .replace("{x}", str(x))
+        )
+    try:
+        resp = session.get(
+            url,
+            headers={"User-Agent": _BROWSER_UA, "Accept": "image/webp,image/png,image/jpeg,*/*"},
+            timeout=TILE_HTTP_TIMEOUT_S,
+        )
+    except requests.RequestException as exc:
+        return x, y_xyz, None, f"network:{exc}"
+    if resp.status_code != 200:
+        return x, y_xyz, None, f"http:{resp.status_code}"
+    ctype = (resp.headers.get("content-type") or "").lower()
+    if ctype and not ctype.startswith("image/"):
+        return x, y_xyz, None, f"non_image:{ctype}"
+    if provider == "jl1" and _is_jl1_invalid_tile(resp.content):
+        return x, y_xyz, None, "jl1_invalid_key"
+    return x, y_xyz, resp.content, None
+
+
+def _resample_mercator_mosaic_to_wgs84(
+    mosaic: Image.Image,
+    bounds: tuple[float, float, float, float],
+    z: int,
+    x0: int,
+    y0: int,
+    out_w: int,
+    out_h: int,
+) -> Image.Image:
+    """Reproject a Web Mercator tile mosaic onto a north-up linear WGS84 grid."""
+    w, s, e, n = bounds
+    mosaic_w, mosaic_h = mosaic.size
+
+    # Horizontal axis (longitude) is linear in both Web Mercator and WGS84.
+    u_left = (_lon_to_tile_x_f(w, z) - x0) * 256.0
+    u_right = (_lon_to_tile_x_f(e, z) - x0) * 256.0
+    u_left = max(0.0, min(float(mosaic_w - 1), u_left))
+    u_right = max(u_left + 1e-3, min(float(mosaic_w), u_right))
+    horiz = mosaic.resize(
+        (out_w, mosaic_h),
+        resample=Image.Resampling.BICUBIC,
+        box=(u_left, 0.0, u_right, float(mosaic_h)),
+    )
+    arr = np.asarray(horiz, dtype=np.float32)  # (mosaic_h, out_w, 3)
+
+    # Vertical axis (latitude) is non-linear in Web Mercator: sample each output
+    # row at its exact WGS84 latitude so the 3D texture aligns with the DEM.
+    lats = n - ((np.arange(out_h, dtype=np.float64) + 0.5) / float(out_h)) * (n - s)
+    lats_c = np.clip(lats, -85.05112878, 85.05112878)
+    rads = np.radians(lats_c)
+    ty_f = (1.0 - np.log(np.tan(rads) + 1.0 / np.cos(rads)) / math.pi) * 0.5 * float(1 << z)
+    vy = np.clip((ty_f - float(y0)) * 256.0 - 0.5, 0.0, float(mosaic_h - 1))
+
+    y_lo = np.floor(vy).astype(np.int32)
+    y_hi = np.minimum(y_lo + 1, mosaic_h - 1)
+    wy = (vy - y_lo).astype(np.float32)[:, None, None]
+    out_arr = arr[y_lo] * (1.0 - wy) + arr[y_hi] * wy
+    return Image.fromarray(np.clip(np.rint(out_arr), 0, 255).astype(np.uint8), mode="RGB")
+
+
+def fetch_tile_satellite_jpeg(
+    bounds: Sequence[float],
+    max_px: int = 1024,
+    provider: str = "jl1",
+    jl1_mk: str | None = None,
+    jl1_tk: str | None = None,
+    jl1_url: str | None = None,
+) -> tuple[bytes, dict]:
+    """Fetch, stitch, and WGS84-align a satellite JPEG from ``jl1`` or ``esri``."""
+    prov = (provider or "jl1").strip().lower()
+    if prov not in ("jl1", "esri"):
+        raise ValueError(f"不支持的瓦片卫星图源：{provider}")
+
+    bb = normalize_bounds(bounds)
+    max_px = int(max(256, min(1536, max_px)))
+    jl1_cfg: dict[str, Any] | None = None
+    extra_cache: list[Any] = [prov, max_px]
+    if prov == "jl1":
+        jl1_cfg = get_jl1_config(jl1_mk, jl1_tk, jl1_url)
+        if not jl1_cfg["configured"]:
+            raise RuntimeError(
+                "尚未配置吉林一号密钥（mk / tk），请在页面点击「配置密钥」填写，或在 server/.env 中配置 JL1_MK 与 JL1_TK"
+            )
+        # Include a one-way digest of template+mk so layer/key changes don't collide
+        # while never persisting raw secrets to cache filenames or JSON metadata.
+        cred_digest = hashlib.sha256(
+            f"{jl1_cfg['url_template']}|{jl1_cfg['mk']}".encode("utf-8")
+        ).hexdigest()[:10]
+        extra_cache.append(cred_digest)
+
+    key = _cache_key("sat_tile", bb, *extra_cache)
+    img_path = CACHE_DIR / f"sat_{prov}_{key}.jpg"
+    meta_path = CACHE_DIR / f"sat_{prov}_{key}.json"
+    cached_meta = _read_json(meta_path)
+    if cached_meta and img_path.exists():
+        try:
+            cached_bytes = img_path.read_bytes()
+        except OSError:
+            cached_bytes = b""
+        if cached_bytes:
+            return cached_bytes, cached_meta
+
+    max_zoom = 18 if prov == "jl1" else 19
+    z, x0, x1, y0, y1 = _choose_tile_zoom(bb, max_px, max_zoom=max_zoom, max_tiles=TILE_MAX_COUNT)
+    out_w, out_h = _output_dimensions_for(bb, max_px)
+
+    coords = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+    mosaic_w = (x1 - x0 + 1) * 256
+    mosaic_h = (y1 - y0 + 1) * 256
+    mosaic = Image.new("RGB", (mosaic_w, mosaic_h), (24, 28, 32))
+
+    ok_count = 0
+    invalid_key_count = 0
+    http_403_count = 0
+    last_err = ""
+
+    session = requests.Session()
+    try:
+        with ThreadPoolExecutor(max_workers=min(TILE_MAX_WORKERS, max(1, len(coords)))) as pool:
+            futures = [
+                pool.submit(_download_single_tile, session, prov, z, x, y, jl1_cfg)
+                for x, y in coords
+            ]
+            for fut in futures:
+                tx, ty, raw, err = fut.result()
+                if err:
+                    last_err = err
+                    if err == "jl1_invalid_key":
+                        invalid_key_count += 1
+                    elif err in ("http:403", "http:401"):
+                        http_403_count += 1
+                    continue
+                if not raw:
+                    continue
+                try:
+                    with Image.open(io.BytesIO(raw)) as tile_img:
+                        rgb_tile = tile_img.convert("RGB")
+                        if rgb_tile.size != (256, 256):
+                            rgb_tile = rgb_tile.resize((256, 256), Image.Resampling.BILINEAR)
+                        mosaic.paste(rgb_tile, ((tx - x0) * 256, (ty - y0) * 256))
+                        ok_count += 1
+                except Exception as exc:
+                    last_err = f"decode:{exc}"
+    finally:
+        session.close()
+
+    if ok_count == 0:
+        if prov == "jl1":
+            if invalid_key_count > 0 or http_403_count > 0:
+                raise RuntimeError(
+                    "吉林一号密钥（mk / tk）无效、未授权或免费流量已用完，请检查后重试"
+                )
+            raise RuntimeError(f"吉林一号卫星影像拉取失败（{last_err or '网络异常'}），请稍后重试")
+        if http_403_count > 0:
+            raise RuntimeError(
+                "Esri 瓦片服务拒绝当前服务器访问（HTTP 403），已建议切换吉林一号或由浏览器直接加载"
+            )
+        raise RuntimeError(f"Esri 卫星影像拉取失败（{last_err or '网络异常'}），请稍后重试")
+
+    aligned = _resample_mercator_mosaic_to_wgs84(mosaic, bb, z, x0, y0, out_w, out_h)
+    buf = io.BytesIO()
+    aligned.save(buf, format="JPEG", quality=90, subsampling=0)
+    jpeg_bytes = buf.getvalue()
+
+    attribution = JL1_ATTRIBUTION if prov == "jl1" else ESRI_ATTRIBUTION
+    scene_label = f"JL1_Z{z}_{ok_count}T" if prov == "jl1" else f"ESRI_Z{z}_{ok_count}T"
+    meta = {
+        "bounds": list(bb),
+        "width": out_w,
+        "height": out_h,
+        "maxPx": max_px,
+        "provider": prov,
+        "zoom": z,
+        "tileCount": ok_count,
+        "totalTiles": len(coords),
+        "sceneId": scene_label,
+        "datetime": None,
+        "cloudCover": None,
+        "attribution": attribution,
+    }
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_img = img_path.with_name(f"{img_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp_img.write_bytes(jpeg_bytes)
+    tmp_img.replace(img_path)
+    _write_json(meta_path, meta)
+    return jpeg_bytes, meta
+
+
+def fetch_satellite_by_provider(
+    bounds: Sequence[float],
+    max_px: int = 1024,
+    provider: str | None = None,
+    jl1_mk: str | None = None,
+    jl1_tk: str | None = None,
+    jl1_url: str | None = None,
+) -> tuple[bytes, dict]:
+    """Dispatch satellite JPEG fetch across ``sentinel2``, ``jl1``, and ``esri``."""
+    prov = (provider or "sentinel2").strip().lower()
+    if prov == "sentinel2":
+        jpeg, meta = fetch_satellite_jpeg(bounds, max_px)
+        meta = dict(meta)
+        meta.setdefault("provider", "sentinel2")
+        meta.setdefault("attribution", SATELLITE_ATTRIBUTION)
+        return jpeg, meta
+    if prov in ("jl1", "esri"):
+        return fetch_tile_satellite_jpeg(
+            bounds,
+            max_px=max_px,
+            provider=prov,
+            jl1_mk=jl1_mk,
+            jl1_tk=jl1_tk,
+            jl1_url=jl1_url,
+        )
+    raise ValueError(f"不支持的卫星影像源：{provider}")
 
 
 # ---------------------------------------------------------------------------

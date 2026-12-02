@@ -1057,6 +1057,176 @@ class GeoReliefApiTests(unittest.TestCase):
                     self.assertIn("Base_Ring_Text", mat_names)
                     self.assertTrue(jpeg in blob)
 
+    # -- multi-source satellite imagery (吉林一号 / Esri / Sentinel-2) ------
+    def test_health_lists_satellite_providers(self):
+        resp = self.client.get("/api/health")
+        self.assertEqual(resp.status_code, 200)
+        providers = resp.json().get("satelliteProviders", [])
+        ids = [p["id"] for p in providers]
+        self.assertEqual(ids, ["jl1", "esri", "sentinel2"])
+
+    def test_jl1_satellite_mosaic_tms_flip_and_webp(self):
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (256, 256), (48, 128, 72)).save(buf, format="WEBP")
+        webp_tile = buf.getvalue()
+        seen_urls: list[str] = []
+
+        class FakeResp:
+            status_code = 200
+            headers = {"content-type": "image/webp"}
+            content = webp_tile
+
+        def fake_get(self_sess, url, **kwargs):
+            seen_urls.append(url)
+            return FakeResp()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(data_fetcher, "CACHE_DIR", Path(tmp)), mock.patch.object(
+                data_fetcher.requests.Session, "get", fake_get
+            ):
+                resp = self.client.post(
+                    "/api/satellite",
+                    json={
+                        "bounds": list(BOUNDS),
+                        "maxPx": 512,
+                        "provider": "jl1",
+                        "jl1Mk": "TEST_MK",
+                        "jl1Tk": "TEST_TK",
+                    },
+                )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertEqual(body["provider"], "jl1")
+        self.assertIn("吉林一号", body["attribution"])
+        self.assertGreater(body["tileCount"], 0)
+        self.assertGreaterEqual(body["width"], 256)
+        self.assertGreaterEqual(body["height"], 256)
+        decoded = base64.b64decode(body["imageJpegBase64"])
+        self.assertTrue(decoded.startswith(b"\xff\xd8"))
+        # Verify TMS y-flip and credentials in requested URLs
+        self.assertTrue(seen_urls)
+        z = body["zoom"]
+        first_url = seen_urls[0]
+        self.assertIn("mk=TEST_MK", first_url)
+        self.assertIn("tk=TEST_TK", first_url)
+        parts = first_url.split("/getMap/")[1].split("?")[0].split("/")
+        self.assertEqual(int(parts[0]), z)
+        # Y in TMS for northern hemisphere (27°N) must be > 2^(z-1)
+        self.assertGreater(int(parts[2]), (1 << (z - 1)))
+
+    def test_jl1_missing_key_and_ssrf_guard(self):
+        with mock.patch.dict(os.environ, {}, clear=False), mock.patch.object(
+            data_fetcher, "_load_dotenv_values", return_value={}
+        ):
+            os.environ.pop("JL1_MK", None)
+            os.environ.pop("JL1_TK", None)
+            resp = self.client.post(
+                "/api/satellite",
+                json={"bounds": list(BOUNDS), "provider": "jl1"},
+            )
+            self.assertEqual(resp.status_code, 502)
+            self.assertIn("吉林一号", resp.json()["detail"])
+
+            ssrf = self.client.post(
+                "/api/satellite",
+                json={
+                    "bounds": list(BOUNDS),
+                    "provider": "jl1",
+                    "jl1Mk": "m",
+                    "jl1Tk": "t",
+                    "jl1Url": "http://127.0.0.1:8080/{z}/{x}/{-y}?mk={mk}&tk={tk}",
+                },
+            )
+            self.assertEqual(ssrf.status_code, 400)
+
+    def test_jl1_invalid_placeholder_detection_and_tile_proxy(self):
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (256, 256), (90, 140, 200)).save(buf, format="WEBP")
+        good_webp = buf.getvalue()
+
+        class FakeResp:
+            def __init__(self, content):
+                self.status_code = 200
+                self.headers = {"content-type": "image/webp"}
+                self.content = content
+
+        captured: list[str] = []
+
+        def fake_get(url, **kwargs):
+            captured.append(url)
+            return FakeResp(good_webp)
+
+        with mock.patch.object(data_fetcher.requests, "get", side_effect=fake_get):
+            r = self.client.get(
+                "/api/tiles/jl1/14/13866/6178",
+                params={"mk": "MK1", "tk": "TK1"},
+            )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.content, good_webp)
+        # 2^14 - 1 - 6178 = 10205
+        self.assertIn("/getMap/14/13866/10205?mk=MK1&tk=TK1", captured[0])
+
+        with mock.patch.object(
+            data_fetcher, "_is_jl1_invalid_tile", return_value=True
+        ), mock.patch.object(data_fetcher.requests, "get", side_effect=fake_get):
+            bad = self.client.get(
+                "/api/tiles/jl1/14/13866/6178",
+                params={"mk": "BAD", "tk": "BAD"},
+            )
+        self.assertEqual(bad.status_code, 502)
+        self.assertIn("无效", bad.json()["detail"])
+
+    def test_esri_satellite_mosaic_and_export_provider(self):
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (256, 256), (110, 120, 95)).save(buf, format="JPEG")
+        jpg_tile = buf.getvalue()
+
+        class FakeResp:
+            status_code = 200
+            headers = {"content-type": "image/jpeg"}
+            content = jpg_tile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(data_fetcher, "CACHE_DIR", Path(tmp)), mock.patch.object(
+                data_fetcher.requests.Session, "get", lambda self_s, url, **kw: FakeResp()
+            ):
+                resp = self.client.post(
+                    "/api/satellite",
+                    json={"bounds": list(BOUNDS), "maxPx": 512, "provider": "esri"},
+                )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertEqual(body["provider"], "esri")
+        self.assertIn("Esri", body["attribution"])
+
+        # Verify glb-satellite export forwards satelliteProvider + jl1 keys
+        jpeg = jpeg_fixture()
+        meta = fake_satellite_meta()
+        seen_calls: list[dict] = []
+
+        def fake_dispatch(bounds, max_px=1024, provider=None, jl1_mk=None, jl1_tk=None, jl1_url=None):
+            seen_calls.append({"provider": provider, "mk": jl1_mk, "tk": jl1_tk})
+            return jpeg, dict(meta, provider=provider)
+
+        with mock.patch.object(data_fetcher, "fetch_satellite_by_provider", side_effect=fake_dispatch):
+            res = self.run_export(
+                format="glb-satellite",
+                waterMode="none",
+                shapeMode="rect",
+                cols=80,
+                satelliteProvider="jl1",
+                jl1Mk="EXP_MK",
+                jl1Tk="EXP_TK",
+            )
+        self.assertEqual(res["status"], "done")
+        self.assertEqual(seen_calls[-1], {"provider": "jl1", "mk": "EXP_MK", "tk": "EXP_TK"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

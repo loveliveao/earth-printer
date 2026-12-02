@@ -6,3 +6,6 @@
 .jobs/
 __pycache__/
 *.pyc
+# Local secrets (e.g. Jilin-1 JL1_MK / JL1_TK)
+.env
+.env.local

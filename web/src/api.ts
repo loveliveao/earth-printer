@@ -2,6 +2,7 @@ import type {
   BaseRingOptions,
   Bounds,
   GeocodeResult,
+  Jl1Config,
   Job,
   PaletteDefinition,
   Preset,
@@ -10,8 +11,11 @@ import type {
   PreviewRequest,
   ReverseGeocodeResult,
   SatelliteData,
+  SatelliteProvider,
+  SatelliteProviderInfo,
   WaterValidationSummary,
 } from './types';
+import { DEFAULT_SATELLITE_PROVIDERS } from './satellite';
 
 export const DEFAULT_BOUNDS: Bounds = [124.643, 40.383, 124.712, 40.432];
 
@@ -128,9 +132,38 @@ function normalizePalettes(value: unknown): PaletteDefinition[] {
   return merged.length ? merged : DEFAULT_PALETTES;
 }
 
+function normalizeSatelliteProviders(value: unknown): SatelliteProviderInfo[] {
+  if (!Array.isArray(value) || value.length === 0) return DEFAULT_SATELLITE_PROVIDERS;
+  const validIds = new Set<SatelliteProvider>(['jl1', 'esri', 'sentinel2']);
+  const out: SatelliteProviderInfo[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Record<string, unknown>;
+    const id = String(raw.id || '') as SatelliteProvider;
+    if (!validIds.has(id)) continue;
+    const fallback = DEFAULT_SATELLITE_PROVIDERS.find((p) => p.id === id)!;
+    out.push({
+      id,
+      name: String(raw.name || fallback.name),
+      label: String(raw.label || fallback.label),
+      resolution: String(raw.resolution || fallback.resolution),
+      requiresKey: typeof raw.requiresKey === 'boolean' ? raw.requiresKey : fallback.requiresKey,
+      configured: typeof raw.configured === 'boolean' ? raw.configured : fallback.configured,
+      attribution: String(raw.attribution || fallback.attribution),
+      description: String(raw.description || fallback.description),
+    });
+  }
+  return out.length ? out : DEFAULT_SATELLITE_PROVIDERS;
+}
+
 export async function getHealth() {
-  const data = await request<{ ok: boolean; palettes: unknown; presets: unknown }>('/api/health');
-  return { ok: data.ok, palettes: normalizePalettes(data.palettes), presets: normalizePresets(data.presets) };
+  const data = await request<{ ok: boolean; palettes: unknown; presets: unknown; satelliteProviders?: unknown }>('/api/health');
+  return {
+    ok: data.ok,
+    palettes: normalizePalettes(data.palettes),
+    presets: normalizePresets(data.presets),
+    satelliteProviders: normalizeSatelliteProviders(data.satelliteProviders),
+  };
 }
 
 export async function geocode(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
@@ -253,9 +286,27 @@ export async function previewWithProgress(
   throw new Error('预览等待超时，请稍后重试');
 }
 
-export function postSatellite(bounds: Bounds, maxPx: number, signal?: AbortSignal) {
+export function postSatellite(
+  bounds: Bounds,
+  maxPx: number,
+  options?: {
+    provider?: SatelliteProvider;
+    jl1?: Jl1Config;
+    signal?: AbortSignal;
+  },
+) {
+  const provider = options?.provider || 'sentinel2';
+  const payload: Record<string, unknown> = { bounds, maxPx, provider };
+  if (provider === 'jl1' && options?.jl1) {
+    if (options.jl1.mk) payload.jl1Mk = options.jl1.mk;
+    if (options.jl1.tk) payload.jl1Tk = options.jl1.tk;
+    if (options.jl1.url) payload.jl1Url = options.jl1.url;
+  }
   return request<SatelliteData>('/api/satellite', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bounds, maxPx }), signal,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: options?.signal,
   });
 }
 

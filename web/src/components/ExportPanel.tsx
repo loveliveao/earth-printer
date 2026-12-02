@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { formatBytes, formatNumber } from '../geo';
 import ExecutionLogs from './ExecutionLogs';
-import type { BaseRingOptions, BaseRingStyle, ExportFormat, Job, PaletteDefinition, PreviewData, PreviewOptions } from '../types';
+import type { BaseRingOptions, BaseRingStyle, ExportFormat, Job, PaletteDefinition, PreviewData, PreviewOptions, SatelliteProvider } from '../types';
 
 export interface ExportSettings {
   cols: 256 | 384 | 480;
@@ -37,6 +37,7 @@ interface Props {
   palettes: PaletteDefinition[];
   palette: PaletteDefinition;
   settings: ExportSettings;
+  satelliteProvider: SatelliteProvider;
   job: Job | null;
   exporting: boolean;
   exportError: string;
@@ -89,6 +90,7 @@ export default function ExportPanel({
   palettes,
   palette,
   settings,
+  satelliteProvider,
   job,
   exporting,
   exportError,
@@ -416,7 +418,13 @@ export default function ExportPanel({
           </div>
 
           <div className="format-list">
-            {formatOptions.map(({ id, name, detail, icon: Icon }) => <button key={id} className={settings.format === id ? 'active' : ''} onClick={() => onSettingsChange({ format: id })}><Icon size={17} /><span><strong>{name}{id === '3mf' && <em>推荐</em>}</strong><small>{detail}</small></span><i className="radio-dot">{settings.format === id && <span />}</i></button>)}
+            {formatOptions.map(({ id, name, detail, icon: Icon }) => {
+              const satLabel = satelliteProvider === 'jl1' ? '吉林一号 0.5m' : satelliteProvider === 'esri' ? 'Esri 高清' : 'Sentinel-2 10m';
+              const effectiveDetail = id === 'glb-satellite' ? `内嵌 ${satLabel} 卫星纹理，适合数字展示` : detail;
+              return (
+                <button key={id} className={settings.format === id ? 'active' : ''} onClick={() => onSettingsChange({ format: id })}><Icon size={17} /><span><strong>{name}{id === '3mf' && <em>推荐</em>}</strong><small>{effectiveDetail}</small></span><i className="radio-dot">{settings.format === id && <span />}</i></button>
+              );
+            })}
           </div>
 
           {(exporting || (job && !complete)) && (

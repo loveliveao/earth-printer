@@ -4,7 +4,25 @@ export type ExportShape = 'rect' | 'circle' | 'hexagon';
 export type WaterMode = 'auto' | 'osm' | 'ndwi' | 'none';
 export type ExportFormat = '3mf' | 'stl' | 'glb' | 'glb-satellite';
 export type TerrainViewMode = 'satellite' | 'terrain';
+export type SatelliteProvider = 'jl1' | 'esri' | 'sentinel2';
 export type BaseRingStyle = 'raised' | 'engraved' | 'flat';
+
+export interface Jl1Config {
+  mk: string;
+  tk: string;
+  url?: string;
+}
+
+export interface SatelliteProviderInfo {
+  id: SatelliteProvider;
+  name: string;
+  label: string;
+  resolution: string;
+  requiresKey: boolean;
+  configured: boolean;
+  attribution: string;
+  description: string;
+}
 
 export interface BaseRingOptions {
   enabled: boolean;
@@ -79,9 +97,12 @@ export interface SatelliteData {
   bounds: Bounds;
   width: number;
   height: number;
+  provider?: SatelliteProvider;
+  zoom?: number | null;
+  tileCount?: number | null;
   sceneId: string;
-  datetime: string;
-  cloudCover: number;
+  datetime: string | null;
+  cloudCover: number | null;
   imageJpegBase64: string;
   attribution: string;
 }
