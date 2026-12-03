@@ -3,7 +3,7 @@
 > 更新时间：2026-12-02  
 > 状态：**已升级并拆分为独立公开仓库**。历史离线打印版已完成并交付（`-fine` → `smooth-v2` → `clean-v3` → `clean-v4` → `clean-v5` → `clean-v6`）；2026-12-02 已接入 `onespec`/`openspec` 规范开发流程，完成 Web 平台多地点命名同步、连续防跳变指南针、水库水平压平与校验、LocalStorage 收藏、底座外围信息圈实时编辑与流形导出，以及参考视频（`BV1vWJv6GENP`）可控亮点落地。  
 > 工作目录：`/workspace/geo-relief`（已从 `VibeCoding` 拆分独立）  
-> 仓库地址：<https://github.com/loveliveao/geo-relief>
+> 仓库地址：<https://github.com/loveliveao/earth-printer>
 
 ## 1. 项目目标
 

@@ -7,7 +7,7 @@
 > 数据：Copernicus DEM GLO-30（≈30 m DSM）+ Sentinel-2 L2A TCI（10 m，单景 2024-08-27，云量 0.004363%）
 > 边界：不接入 Aira API、不登录、不复制其素材；**不使用 EOX s2cloudless**（CC BY-NC-SA 非商用）。全部数据免 key、可商用（需署名）。
 
-> **仓库地址**：<https://github.com/loveliveao/geo-relief>  
+> **仓库地址**：<https://github.com/loveliveao/earth-printer>  
 > **沉淀入口**：项目总交接与决策记录见 [docs/project-handoff.md](docs/project-handoff.md)；**后续 Web 化架构蓝图见 [docs/webapp-blueprint.md](docs/webapp-blueprint.md)**；**参考视频分析与可控亮点见 [docs/aira-video-analysis.md](docs/aira-video-analysis.md)**；**换其他电站的通用用法见 [docs/reuse-guide.md](docs/reuse-guide.md)**（`npm run site:new` 一条命令脚手架）；Bambu Studio 3MF 颜色导入的根因与可复用规范见 [print/bambu-3mf-color-import.md](print/bambu-3mf-color-import.md)；2026-12-01 最新净版三色 v6（等值线精准切面去锯齿防抖）说明见 [print/README-v6.md](print/README-v6.md)；上一版 v5（补回下游河道两级平水 + 去底部黑块）见 [print/README-v5.md](print/README-v5.md)。
 
 ## 0. 项目总结（2026-12-01，可直接作为答复）
