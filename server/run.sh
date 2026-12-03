@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the geo-relief FastAPI backend on port 8765.
+# Launch the Earth Printer FastAPI backend on port 8765.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

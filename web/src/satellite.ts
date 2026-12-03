@@ -6,16 +6,6 @@ const JL1_STORAGE_KEY = 'georelief:jl1-config:v1';
 
 export const DEFAULT_SATELLITE_PROVIDERS: SatelliteProviderInfo[] = [
   {
-    id: 'jl1',
-    name: '吉林一号',
-    label: '吉林一号 · 0.5m',
-    resolution: '0.5 m',
-    requiresKey: true,
-    configured: false,
-    attribution: '影像: 吉林一号 0.5m 高清一张图 © 长光卫星',
-    description: '国内最新 0.5m 亚米级高清一张图（WGS84 无偏移，实名可每日免费领调用额度）',
-  },
-  {
     id: 'esri',
     name: 'Esri 高清',
     label: 'Esri World Imagery',
@@ -34,6 +24,16 @@ export const DEFAULT_SATELLITE_PROVIDERS: SatelliteProviderInfo[] = [
     configured: true,
     attribution: '影像: Sentinel-2 L2A 真彩色 © ESA Copernicus · 数据源 Earth Search (AWS)',
     description: 'ESA 开源可商用卫星影像（全球覆盖、免 Key、定期更新）',
+  },
+  {
+    id: 'jl1',
+    name: '吉林一号',
+    label: '吉林一号 · 0.5m',
+    resolution: '0.5 m',
+    requiresKey: true,
+    configured: false,
+    attribution: '影像: 吉林一号 0.5m 高清一张图 © 长光卫星',
+    description: '国内最新 0.5m 亚米级高清一张图（WGS84 无偏移，可选配置密钥）',
   },
 ];
 

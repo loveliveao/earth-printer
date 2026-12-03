@@ -53,7 +53,7 @@ function buildExportTitle(locationName: string) {
     .replace(/_+/g, '_')
     .replace(/^[_-]+|[_-]+$/g, '')
     .slice(0, 60);
-  return cleaned ? `GeoRelief_${cleaned}` : 'GeoRelief_Model';
+  return cleaned ? `EarthPrinter_${cleaned}` : 'EarthPrinter_Model';
 }
 
 export default function App() {
@@ -555,14 +555,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="brand"><span className="brand-mark"><Mountain size={23} strokeWidth={1.7} /></span><div><strong>GeoRelief</strong><small>地形工作室</small></div></div>
+        <div className="brand"><span className="brand-mark"><Mountain size={23} strokeWidth={1.7} /></span><div><strong>Earth Printer</strong><small>地形工作室</small></div></div>
         <div className="header-divider" />
         <div className="project-name"><span>当前选区</span><strong>{locationName}</strong></div>
         <div className="header-center"><Sparkles size={13} /><span>真实地貌，即刻成型</span></div>
         <div className="header-actions">
           <span className={`service-status ${service}`}>{service === 'online' ? <Radio size={13} /> : service === 'offline' ? <CloudOff size={13} /> : <Activity size={13} />}<i /><span>{service === 'online' ? '本地引擎已连接' : service === 'offline' ? '引擎未连接' : '正在连接引擎'}</span></span>
           <span className="header-shortcut"><MousePointer2 size={13} />生成预览 <kbd>⌘</kbd><kbd>↵</kbd></span>
-          <a className="icon-button github-link" href="https://github.com/loveliveao/geo-relief" target="_blank" rel="noreferrer" title="GeoRelief GitHub 仓库"><Github size={17} /></a>
+          <a className="icon-button github-link" href="https://github.com/loveliveao/geo-relief" target="_blank" rel="noreferrer" title="Earth Printer GitHub 仓库"><Github size={17} /></a>
         </div>
       </header>
 

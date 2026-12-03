@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end API tests for the geo-relief backend.
+"""End-to-end API tests for the Earth Printer backend.
 
 Network fetchers are mocked with deterministic synthetic data so the tests run
 offline, while ``engine.py`` executes for real (mesh build + export bytes).
@@ -223,7 +223,7 @@ def fake_fetch_ndwi(bounds, dem, existing_water_masks=None, progress_cb=None):
     return bodies, ["NDWI mocked for tests"]
 
 
-class GeoReliefApiTests(unittest.TestCase):
+class EarthPrinterApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.real_fetch_ndwi = staticmethod(data_fetcher.fetch_ndwi_water)
@@ -764,10 +764,10 @@ class GeoReliefApiTests(unittest.TestCase):
             "42_1419_N_124_6790_E",
         )
         self.assertEqual(
-            app_module._sanitize_title("GeoRelief_清原上水库"),
-            "GeoRelief_清原上水库",
+            app_module._sanitize_title("EarthPrinter_清原上水库"),
+            "EarthPrinter_清原上水库",
         )
-        self.assertEqual(app_module._sanitize_title("___"), "GeoRelief_Model")
+        self.assertEqual(app_module._sanitize_title("___"), "EarthPrinter_Model")
 
     # -- Bug 2.3: Qingyuan reservoir classification, flattening & validation
     def test_osm_water_kind_prioritizes_reservoir_over_river_keyword(self):
@@ -897,7 +897,7 @@ class GeoReliefApiTests(unittest.TestCase):
                     waterMode="ndwi",
                     format="3mf",
                     smoothContours=smooth,
-                    title="GeoRelief_清原上水库",
+                    title="EarthPrinter_清原上水库",
                 )
                 res = exp["result"]
                 self.assertEqual(res["manifold"], {"badEdges": 0, "badHalfEdges": 0})
@@ -995,7 +995,7 @@ class GeoReliefApiTests(unittest.TestCase):
                         cols=80,
                         modelSizeMm=100,
                         baseMm=6,
-                        title="GeoRelief_O08南",
+                        title="EarthPrinter_O08南",
                         baseRing={
                             "enabled": True,
                             "widthMm": ring_w,
@@ -1063,7 +1063,7 @@ class GeoReliefApiTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         providers = resp.json().get("satelliteProviders", [])
         ids = [p["id"] for p in providers]
-        self.assertEqual(ids, ["jl1", "esri", "sentinel2"])
+        self.assertEqual(ids, ["esri", "sentinel2", "jl1"])
 
     def test_jl1_satellite_mosaic_tms_flip_and_webp(self):
         from PIL import Image

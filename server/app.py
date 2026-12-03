@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FastAPI backend for the geo-relief web app.
+"""FastAPI backend for the Earth Printer web app.
 
 Endpoints
 ---------
@@ -74,7 +74,7 @@ FORMAT_INFO = {
 EXPORT_FORMATS = ["3mf", "stl", "glb", "glb-satellite"]
 WATER_MODES = ["auto", "ndwi", "osm", "none"]
 
-app = FastAPI(title="geo-relief API", version="1.0.0")
+app = FastAPI(title="Earth Printer API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -150,7 +150,7 @@ class ExportRequest(BoundsMixin):
     jl1Mk: str | None = None
     jl1Tk: str | None = None
     jl1Url: str | None = None
-    title: str = "GeoRelief_Model"
+    title: str = "EarthPrinter_Model"
     baseRing: BaseRingRequest | None = None
 
 
@@ -217,10 +217,10 @@ def _palette_payload() -> list[dict[str, Any]]:
 def _sanitize_title(raw: str | None) -> str:
     cleaned = "".join(
         ch if (ch.isalnum() or ch in "-_") else "_"
-        for ch in (raw or "GeoRelief_Model").strip()
+        for ch in (raw or "EarthPrinter_Model").strip()
     )
     cleaned = re.sub(r"_+", "_", cleaned).strip("._-")[:80]
-    return cleaned or "GeoRelief_Model"
+    return cleaned or "EarthPrinter_Model"
 
 
 def _collect_water(
@@ -438,7 +438,7 @@ def _update_job(job_id: str, **fields: Any) -> None:
 def health() -> dict[str, Any]:
     return {
         "ok": True,
-        "service": "geo-relief",
+        "service": "earth-printer",
         "version": app.version,
         "palettes": _palette_payload(),
         "presets": PRESETS,
@@ -940,7 +940,7 @@ else:
     def root() -> dict[str, Any]:
         return {
             "ok": True,
-            "service": "geo-relief API",
+            "service": "Earth Printer API",
             "hint": "POST /api/preview or POST /api/export; build web/dist to serve the SPA.",
             "docs": "/docs",
         }

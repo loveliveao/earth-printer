@@ -134,7 +134,7 @@ class BuildConfig:
     elev_sigma: float = 2.2
     water_sigma: float = 1.4
     min_island_px: int = 12
-    title: str = "GeoRelief_3D"
+    title: str = "EarthPrinter_3D"
     base_ring: BaseRingConfig | None = None
 
 
@@ -993,7 +993,7 @@ def _fnum(x: float) -> str:
     return s if s not in ("", "-0") else "0"
 
 
-def export_3mf_bytes(model: dict[str, Any], title: str = "GeoRelief_3D") -> bytes:
+def export_3mf_bytes(model: dict[str, Any], title: str = "EarthPrinter_3D") -> bytes:
     verts = model["vertices"]
     faces = model["faces"]
     colors = model["colors"]
@@ -1003,7 +1003,7 @@ def export_3mf_bytes(model: dict[str, Any], title: str = "GeoRelief_3D") -> byte
     tx = 128.0 - 0.5 * (min_x + max_x)
     ty = 128.0 - 0.5 * (min_y + max_y)
     transform = f"1 0 0 0 1 0 0 0 1 {tx:.4f} {ty:.4f} 0"
-    xml_title = html.escape((title or "GeoRelief_3D").strip() or "GeoRelief_3D", quote=True)
+    xml_title = html.escape((title or "EarthPrinter_3D").strip() or "EarthPrinter_3D", quote=True)
 
     bases = "\n".join(
         f'      <base name="{html.escape(str(n), quote=True)}" displaycolor="{_normalize_hex(h, "#808080")}FF"/>'
@@ -1071,7 +1071,7 @@ def export_3mf_bytes(model: dict[str, Any], title: str = "GeoRelief_3D") -> byte
     return buf.getvalue()
 
 
-def export_stl_bytes(model: dict[str, Any], title: str = "GeoRelief_3D") -> bytes:
+def export_stl_bytes(model: dict[str, Any], title: str = "EarthPrinter_3D") -> bytes:
     verts = model["vertices"].astype(np.float32)
     faces = model["faces"]
     v0 = verts[faces[:, 0]]
@@ -1089,7 +1089,7 @@ def export_stl_bytes(model: dict[str, Any], title: str = "GeoRelief_3D") -> byte
     rec["v1"] = v1
     rec["v2"] = v2
     rec["attr"] = 0
-    header = f"geo-relief {title}".encode("ascii", "ignore")[:80].ljust(80, b" ")
+    header = f"earth-printer {title}".encode("ascii", "ignore")[:80].ljust(80, b" ")
     return header + struct.pack("<I", len(faces)) + rec.tobytes()
 
 
@@ -1132,10 +1132,10 @@ def export_glb_bytes(model: dict[str, Any], texture_jpeg: bytes | None = None) -
         pmin = pos_gltf.min(axis=0).tolist()
         pmax = pos_gltf.max(axis=0).tolist()
         gltf = {
-            "asset": {"version": "2.0", "generator": "geo-relief-engine"},
+            "asset": {"version": "2.0", "generator": "earth-printer-engine"},
             "scene": 0,
             "scenes": [{"nodes": [0]}],
-            "nodes": [{"mesh": 0, "name": "GeoRelief"}],
+            "nodes": [{"mesh": 0, "name": "EarthPrinter"}],
             "meshes": [{
                 "primitives": [{
                     "attributes": {"POSITION": 0, "NORMAL": 1, "COLOR_0": 2},
@@ -1305,10 +1305,10 @@ def export_glb_bytes(model: dict[str, Any], texture_jpeg: bytes | None = None) -
         blob.append(0)
     bin_blob = bytes(blob)
     gltf = {
-        "asset": {"version": "2.0", "generator": "geo-relief-engine"},
+        "asset": {"version": "2.0", "generator": "earth-printer-engine"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0, "name": "GeoRelief"}],
+        "nodes": [{"mesh": 0, "name": "EarthPrinter"}],
         "meshes": [{"primitives": primitives}],
         "materials": materials,
         "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Black-box headless Chromium E2E acceptance test for GeoRelief web app.
+ * Black-box headless Chromium E2E acceptance test for Earth Printer web app.
  *
  * Covers SPEC.md §9:
  *   1. AC-Name      — Non-Pushihe location naming & export filename consistency
@@ -74,7 +74,7 @@ async function ensureServer(baseUrl, spawnServer) {
   }
   if (!spawnServer) {
     throw new Error(
-      `GeoRelief server is not reachable at ${baseUrl}/api/health. Start it with "bash server/run.sh" or pass --spawn.`
+      `Earth Printer server is not reachable at ${baseUrl}/api/health. Start it with "bash server/run.sh" or pass --spawn.`
     );
   }
   const u = new URL(baseUrl);
@@ -644,7 +644,7 @@ async function main() {
   const { health, proc } = await ensureServer(opts.url, opts.spawnServer);
   logStep('INIT', `Connected to ${opts.url} (service=${health.service}, version=${health.version})`);
 
-  const dlDir = await fs.mkdtemp(path.join(os.tmpdir(), 'georelief-e2e-'));
+  const dlDir = await fs.mkdtemp(path.join(os.tmpdir(), 'earthprinter-e2e-'));
   const browser = await puppeteer.launch({
     executablePath: CHROME_BIN,
     headless: true,

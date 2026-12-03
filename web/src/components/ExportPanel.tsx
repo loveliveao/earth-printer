@@ -256,7 +256,7 @@ export default function ExportPanel({
             <div className="inline-setting basering-header">
               <span>
                 <strong className="basering-title"><CircleDot size={13} />底座外围信息圈</strong>
-                <small>在模型外围添加坐标、比例尺与正南朝向底座圈</small>
+                <small>外围添加坐标、比例尺与朝向铭牌</small>
               </span>
               <Toggle
                 label="添加外围信息圈"
@@ -437,7 +437,7 @@ export default function ExportPanel({
           )}
           {complete && job && (
             <button className="download-ready" onClick={onDownload}>
-              <CheckCircle2 size={20} /><span><strong>模型已就绪</strong><small>{job.filename || `GeoRelief_Terrain.${settings.format === 'glb-satellite' ? 'glb' : settings.format}`}{job.bytes ? ` · ${formatBytes(job.bytes)}` : ''}</small></span><Download size={16} />
+              <CheckCircle2 size={20} /><span><strong>模型已就绪</strong><small>{job.filename || `EarthPrinter_Terrain.${settings.format === 'glb-satellite' ? 'glb' : settings.format}`}{job.bytes ? ` · ${formatBytes(job.bytes)}` : ''}</small></span><Download size={16} />
             </button>
           )}
           {exportError && <div className="export-error"><Info size={14} /><span>{exportError}</span></div>}

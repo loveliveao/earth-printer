@@ -207,7 +207,7 @@ export default function SelectionPanel(props: Props) {
                 jumpToParsedCoord(parsedCoord);
               }
             }}
-            placeholder="搜索地点，或输入经纬度 124.679, 42.1419 6.8km…"
+            placeholder="搜索地点，或输入 124.679, 42.1419 6.8km…"
             aria-label="搜索地点"
           />
           {searching ? <LoaderCircle size={15} className="spin search-tail" /> : query ? (
@@ -312,7 +312,7 @@ export default function SelectionPanel(props: Props) {
         </div>
         <div className="center-fields">
           <label>
-            中心经度
+            <span>中心经度</span>
             <input
               aria-label="中心经度"
               type="number"
@@ -331,7 +331,7 @@ export default function SelectionPanel(props: Props) {
             />
           </label>
           <label>
-            中心纬度
+            <span>中心纬度</span>
             <input
               aria-label="中心纬度"
               type="number"

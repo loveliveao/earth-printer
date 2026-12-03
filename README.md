@@ -1,4 +1,4 @@
-# geo-relief · 蒲石河抽水蓄能真实 3D 地形（全开放数据 · 全本地管线）
+# Earth Printer · 蒲石河抽水蓄能真实 3D 地形（全开放数据 · 全本地管线）
 
 **一句话**：用公开免 key 的 Copernicus DEM GLO-30 + Sentinel-2 L2A 真彩影像，为**辽宁蒲石河抽水蓄能有限公司**生成可交互、可导出、可 3D 打印（拓竹 AMS 四色）的真实 3D 地形（GLB / STL / OBJ / 3MF + 完全离线的 three.js 查看器）。
 
@@ -55,7 +55,7 @@
 环境要求：**Node.js ≥ 20**（实测 v24.22.3）、npm ≥ 10（实测 11.19.1）。仅**生成预览截图**时才需要本机有 Chromium（`/usr/bin/chromium` 或 `CHROMIUM_PATH` 指向的可执行文件）；构建模型、导出与查看器均不需要浏览器。
 
 ```bash
-cd geo-relief
+cd earth-printer
 npm install                 # 安装 esbuild / geotiff / sharp / three / puppeteer-core（97 个包，约 0.6–20 s，视网络）
 npm run build               # data/ → out/（四格式 + viewer 打包 + render/ 截图），约 137 s；--skip-render 可跳过截图
 npm run verify              # 15 项产物自检 → verify/report.json（应全部 ✓，退出码 0）
@@ -103,10 +103,10 @@ cd ../xinjian-terrain && npm install && npm run acquire && npm run build && npm 
 
 ```bash
 # 1. 构建前端静态资源（首次或改前端后执行）
-cd /workspace/geo-relief/web && npm install && npm run build
+cd /workspace/earth-printer/web && npm install && npm run build
 
 # 2. 启动后端服务（默认监听 0.0.0.0:8765，自动托管 web/dist）
-cd /workspace/geo-relief
+cd /workspace/earth-printer
 bash server/run.sh
 # 浏览器访问 http://127.0.0.1:8765（开发模式可另起 cd web && npm run dev 访问 5173）
 
@@ -367,7 +367,7 @@ AMS 槽位；不要只给整个对象统一换色。文件已写入上表 1/2/3/
 ## 11. 目录结构
 
 ```
-geo-relief/
+earth-printer/
   README.md               本文件
   package.json            npm 脚本：acquire / verify:data / build / render / verify / verify:determinism
   openspec/               OpenSpec 规范变更提案、设计与任务清单（+ .agents/skills/onespec*）
@@ -379,7 +379,7 @@ geo-relief/
   out/                    四格式模型 + 贴图 + terrain-manifest.json（.gitignore 已排除）
   docs/                   feasibility-report.md、next-steps.md、project-handoff.md、webapp-blueprint.md、aira-video-analysis.md
   server/                 FastAPI 后端（app.py / engine.py / base_ring.py / data_fetcher.py / cog_reader.mjs / run.sh / tests/）
-  web/                    GeoRelief React + Vite + MapLibre GL + Three.js 前端交互工作台（含 favorites.ts 等）
+  web/                    Earth Printer React + Vite + MapLibre GL + Three.js 前端交互工作台（含 favorites.ts 等）
   print/                  四色打印管线、README.md、README-bambu-aira.md、bambu-3mf-color-import.md（Bambu 排障）
   research/               aira-teardown.md（Aira 拆解）、references.md（参考链接）、_raw/（调研取证）
   verify/                 独立验证报告 report.md / review-t5.md 与 Web 端到端测试 e2e_webapp.mjs

@@ -401,7 +401,7 @@ export default function TerrainViewport({
           <h2>这次没能生成地形</h2>
           <p><strong>具体原因：</strong>{error || engineError}</p>
           <button className="secondary-button" onClick={() => onRetry()}><RotateCcw size={15} />重新尝试</button>
-          <small>请确认 GeoRelief 后端服务（{window.location.host}）运行正常，或查看具体报错原因后重试</small>
+          <small>请确认 Earth Printer 后端服务（{window.location.host}）运行正常，或查看具体报错原因后重试</small>
         </div>
       )}
 

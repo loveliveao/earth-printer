@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Network + disk-cache data layer for the geo-relief web backend.
+"""Network + disk-cache data layer for the Earth Printer web backend.
 
 All heavy/remote work lives here so ``app.py`` stays a thin HTTP shell:
 
@@ -77,7 +77,7 @@ OVERPASS_ENDPOINTS = (
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NOMINATIM_REVERSE_TIMEOUT_S = 4.0
-USER_AGENT = "geo-relief-webapp/1.0"
+USER_AGENT = "earth-printer-webapp/1.0"
 
 ATTRIBUTION = (
     "DEM: Copernicus GLO-30 © ESA · "
@@ -95,7 +95,7 @@ JL1_INVALID_TILE_SHA256 = "b05674baf0a6d225e329c1ded54361b65b9df391d99e6df11d8b9
 TILE_HTTP_TIMEOUT_S = 15.0
 TILE_MAX_WORKERS = 8
 TILE_MAX_COUNT = 81
-SATELLITE_PROVIDERS = ("jl1", "esri", "sentinel2")
+SATELLITE_PROVIDERS = ("esri", "sentinel2", "jl1")
 _BROWSER_UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -508,16 +508,6 @@ def satellite_providers_info() -> list[dict[str, Any]]:
     jl1_cfg = get_jl1_config()
     return [
         {
-            "id": "jl1",
-            "name": "吉林一号",
-            "label": "吉林一号 · 0.5m",
-            "resolution": "0.5 m",
-            "requiresKey": True,
-            "configured": bool(jl1_cfg["serverConfigured"]),
-            "attribution": JL1_ATTRIBUTION,
-            "description": "国内最新 0.5m 亚米级高清一张图（WGS84 无偏移，实名可每日免费领调用额度）",
-        },
-        {
             "id": "esri",
             "name": "Esri 高清",
             "label": "Esri World Imagery",
@@ -536,6 +526,16 @@ def satellite_providers_info() -> list[dict[str, Any]]:
             "configured": True,
             "attribution": SATELLITE_ATTRIBUTION,
             "description": "ESA 开源可商用卫星影像（全球覆盖、免 Key、定期更新）",
+        },
+        {
+            "id": "jl1",
+            "name": "吉林一号",
+            "label": "吉林一号 · 0.5m",
+            "resolution": "0.5 m",
+            "requiresKey": True,
+            "configured": bool(jl1_cfg["serverConfigured"]),
+            "attribution": JL1_ATTRIBUTION,
+            "description": "国内最新 0.5m 亚米级高清一张图（WGS84 无偏移，可选配置密钥）",
         },
     ]
 

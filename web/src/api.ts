@@ -134,16 +134,21 @@ function normalizePalettes(value: unknown): PaletteDefinition[] {
 
 function normalizeSatelliteProviders(value: unknown): SatelliteProviderInfo[] {
   if (!Array.isArray(value) || value.length === 0) return DEFAULT_SATELLITE_PROVIDERS;
-  const validIds = new Set<SatelliteProvider>(['jl1', 'esri', 'sentinel2']);
-  const out: SatelliteProviderInfo[] = [];
+  const byId = new Map<SatelliteProvider, Record<string, unknown>>();
   for (const item of value) {
     if (!item || typeof item !== 'object') continue;
     const raw = item as Record<string, unknown>;
     const id = String(raw.id || '') as SatelliteProvider;
-    if (!validIds.has(id)) continue;
-    const fallback = DEFAULT_SATELLITE_PROVIDERS.find((p) => p.id === id)!;
-    out.push({
-      id,
+    if (id === 'esri' || id === 'sentinel2' || id === 'jl1') {
+      byId.set(id, raw);
+    }
+  }
+  if (byId.size === 0) return DEFAULT_SATELLITE_PROVIDERS;
+  return DEFAULT_SATELLITE_PROVIDERS.map((fallback) => {
+    const raw = byId.get(fallback.id);
+    if (!raw) return fallback;
+    return {
+      id: fallback.id,
       name: String(raw.name || fallback.name),
       label: String(raw.label || fallback.label),
       resolution: String(raw.resolution || fallback.resolution),
@@ -151,9 +156,8 @@ function normalizeSatelliteProviders(value: unknown): SatelliteProviderInfo[] {
       configured: typeof raw.configured === 'boolean' ? raw.configured : fallback.configured,
       attribution: String(raw.attribution || fallback.attribution),
       description: String(raw.description || fallback.description),
-    });
-  }
-  return out.length ? out : DEFAULT_SATELLITE_PROVIDERS;
+    };
+  });
 }
 
 export async function getHealth() {
